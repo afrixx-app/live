@@ -124,7 +124,7 @@ main{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
 }
 .requirements{
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(4,minmax(0,1fr));
   gap:12px;
 }
 .req{
@@ -280,7 +280,7 @@ main{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
     </div>
     <div class="nav-actions">
       <button class="btn btn-light" id="backBtn" type="button">Back</button>
-      <button class="btn btn-dark" id="earningsBtn" type="button">Creator earnings</button>
+      <button class="btn btn-dark" id="earningsBtn" type="button" disabled aria-disabled="true" title="Complete eligibility and submit your identity documents first">Creator earnings</button>
     </div>
   </div>
 </header>
@@ -300,14 +300,14 @@ main{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
 
   <section class="card" id="eligibilityCard">
     <h2>Eligibility</h2>
-    <p class="sub">Your progress updates from your BIGULA account records. Complete all three requirements to start identity verification.</p>
+    <p class="sub">Your progress updates from your BIGULA account records. Complete all four requirements to start identity verification.</p>
 
     <div class="progress-wrap" aria-label="Overall eligibility progress">
       <div class="progress" id="progress"></div>
     </div>
     <div class="progress-meta">
       <span id="progressText">Loading eligibility…</span>
-      <span>3 requirements</span>
+      <span>4 requirements</span>
     </div>
 
     <div class="requirements" style="margin-top:16px">
@@ -331,6 +331,17 @@ main{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
           <span id="videosPercent">0%</span>
         </div>
         <small>Target: 5 published videos</small>
+      </div>
+
+      <div class="req">
+        <strong>Qualified views</strong>
+        <div class="status pending" id="viewsStatus">Loading…</div>
+        <div class="progress-wrap"><div class="progress" id="viewsProgress"></div></div>
+        <div class="progress-meta">
+          <span id="viewsMeta">0 / 100</span>
+          <span id="viewsPercent">0%</span>
+        </div>
+        <small>Target: 100 completed qualified views</small>
       </div>
 
       <div class="req">
@@ -468,6 +479,7 @@ let eligibilityLoaded = false;
 let eligibilityError = false;
 let verificationStatus = null;
 let monetizationData = null;
+const CREATOR_VERIFICATION_BUCKET = "creator-verification";
 
 const $ = id => document.getElementById(id);
 
@@ -495,8 +507,27 @@ function setStatus(id, text, type) {
   $(id).className = "status " + type;
 }
 
+function updateEarningsButton() {
+  const hasSubmittedDocuments =
+    !!monetizationData?.id_document_path &&
+    ["pending", "verified"].includes(String(verificationStatus || "").toLowerCase());
+
+  const canOpenEarnings =
+    eligibilityLoaded &&
+    !eligibilityError &&
+    eligibility &&
+    hasSubmittedDocuments;
+
+  $("earningsBtn").disabled = !canOpenEarnings;
+  $("earningsBtn").setAttribute("aria-disabled", String(!canOpenEarnings));
+  $("earningsBtn").title = canOpenEarnings
+    ? "Open your creator earnings"
+    : "Complete all eligibility requirements and submit your identity documents first";
+}
+
 function updateStartButton() {
   const ready = eligibilityLoaded && !eligibilityError && eligibility;
+  updateEarningsButton();
   $("startBtn").disabled = !ready;
 
   if (ready) {
@@ -600,6 +631,7 @@ async function loadEligibility() {
 
   setStatus("followersStatus", "Checking…", "pending");
   setStatus("videosStatus", "Checking…", "pending");
+  setStatus("viewsStatus", "Checking…", "pending");
   setStatus("copyrightStatus", "Checking…", "pending");
   $("progressText").textContent = "Checking eligibility…";
 
@@ -616,7 +648,7 @@ async function loadEligibility() {
 
       sb
         .from("videos")
-        .select("id", { count: "exact", head: true })
+        .select("id")
         .eq("user_id", currentUser.id)
         .eq("status", "published"),
 
@@ -628,10 +660,20 @@ async function loadEligibility() {
         .not("status", "in", '("rejected","withdrawn","closed")')
     ]);
 
+    const videoIds = (videosResult.data || []).map(row => row.id).filter(Boolean);
+    const viewsResult = videoIds.length
+      ? await sb
+          .from("views")
+          .select("id", { count: "exact", head: true })
+          .in("video_id", videoIds)
+          .eq("completed", true)
+      : { count: 0, error: null };
+
     const errors = [
       followersResult.error,
       videosResult.error,
-      claimsResult.error
+      claimsResult.error,
+      viewsResult.error
     ].filter(Boolean);
 
     if (errors.length) {
@@ -642,18 +684,22 @@ async function loadEligibility() {
     }
 
     const followers = Number(followersResult.count || 0);
-    const videos = Number(videosResult.count || 0);
+    const videos = Number(videosResult.data?.length || 0);
+    const qualifiedViews = Number(viewsResult.count || 0);
     const claims = Number(claimsResult.count || 0);
 
     const followerTarget = 100;
     const videoTarget = 5;
+    const qualifiedViewTarget = 100;
 
     const followersComplete = followers >= followerTarget;
     const videosComplete = videos >= videoTarget;
+    const viewsComplete = qualifiedViews >= qualifiedViewTarget;
     const copyrightComplete = claims === 0;
 
     const followerPercent = Math.min(100, Math.round(followers / followerTarget * 100));
     const videoPercent = Math.min(100, Math.round(videos / videoTarget * 100));
+    const viewsPercent = Math.min(100, Math.round(qualifiedViews / qualifiedViewTarget * 100));
     const copyrightPercent = copyrightComplete ? 100 : 0;
 
     // Followers progress
@@ -676,6 +722,16 @@ async function loadEligibility() {
     $("videosMeta").textContent = `${videos} / ${videoTarget}`;
     $("videosPercent").textContent = `${videoPercent}%`;
 
+    // Qualified-view progress: only completed view records are counted.
+    setStatus(
+      "viewsStatus",
+      viewsComplete ? "✓ Requirement met" : `${qualifiedViews} / ${qualifiedViewTarget} qualified views`,
+      viewsComplete ? "ok" : "bad"
+    );
+    setProgress("viewsProgress", viewsPercent);
+    $("viewsMeta").textContent = `${qualifiedViews} / ${qualifiedViewTarget}`;
+    $("viewsPercent").textContent = `${viewsPercent}%`;
+
     // Copyright progress: full green bar only when there are no unresolved claims.
     setStatus(
       "copyrightStatus",
@@ -689,14 +745,15 @@ async function loadEligibility() {
     const done =
       (followersComplete ? 1 : 0) +
       (videosComplete ? 1 : 0) +
+      (viewsComplete ? 1 : 0) +
       (copyrightComplete ? 1 : 0);
 
-    eligibility = done === 3;
+    eligibility = done === 4;
     eligibilityError = false;
     eligibilityLoaded = true;
 
-    setProgress("progress", Math.round(done / 3 * 100));
-    $("progressText").textContent = `${done} of 3 requirements complete`;
+    setProgress("progress", Math.round(done / 4 * 100));
+    $("progressText").textContent = `${done} of 4 requirements complete`;
 
     updateStartButton();
 
@@ -717,12 +774,15 @@ async function loadEligibility() {
     $("progressText").textContent = "Eligibility check failed";
     setStatus("followersStatus", "Check failed", "bad");
     setStatus("videosStatus", "Check failed", "bad");
+    setStatus("viewsStatus", "Check failed", "bad");
     setStatus("copyrightStatus", "Check failed", "bad");
 
     $("followersMeta").textContent = "Unavailable";
     $("followersPercent").textContent = "—";
     $("videosMeta").textContent = "Unavailable";
     $("videosPercent").textContent = "—";
+    $("viewsMeta").textContent = "Unavailable";
+    $("viewsPercent").textContent = "—";
     $("copyrightMeta").textContent = "Unavailable";
     $("copyrightPercent").textContent = "—";
 
@@ -902,6 +962,7 @@ async function loadMonetization(existingData = null) {
   monetizationData = data || null;
   earnings = Number(data?.available_balance || 0);
   verificationStatus = data?.verification_status || null;
+  updateEarningsButton();
 
   if (data?.legal_name) $("legalName").value = data.legal_name;
   if (data?.contact_email) $("contactEmail").value = data.contact_email;
@@ -1012,7 +1073,7 @@ $("verificationForm").addEventListener("submit", async e => {
 
     const { error: uploadError } = await sb
       .storage
-      .from("creator-verification")
+      .from(CREATOR_VERIFICATION_BUCKET)
       .upload(path, file, { upsert: false });
 
     if (uploadError) throw uploadError;
@@ -1035,7 +1096,9 @@ $("verificationForm").addEventListener("submit", async e => {
 
     if (error) throw error;
 
+    monetizationData = payload;
     verificationStatus = "pending";
+    updateEarningsButton();
     $("accountBadge").textContent = "Verification pending";
     showVerificationWaiting();
 
@@ -1046,7 +1109,7 @@ $("verificationForm").addEventListener("submit", async e => {
     if (uploadedPath) {
       const { error: cleanupError } = await sb
         .storage
-        .from("creator-verification")
+        .from(CREATOR_VERIFICATION_BUCKET)
         .remove([uploadedPath]);
 
       if (cleanupError) {
@@ -1124,7 +1187,10 @@ $("payoutForm").addEventListener("submit", async e => {
 /* NAVIGATION */
 
 $("backBtn").addEventListener("click", () => go("account.html"));
-$("earningsBtn").addEventListener("click", () => go("creator-earnings.html"));
+$("earningsBtn").addEventListener("click", () => {
+  if ($("earningsBtn").disabled) return;
+  go("creator-earnings.html");
+});
 
 /* START */
 
