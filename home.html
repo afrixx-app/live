@@ -3326,103 +3326,71 @@ async function addVideoCard(
    CARD STATS 
 \\========================================================= */ 
 
-async function loadCardStats( 
-  videoId, 
-  card 
-){ 
+async function getPublicVideoViewCount(videoId){
+  if(!videoId) return null;
 
-  const [ 
-    likesResult, 
-    commentsResult, 
-    viewsResult 
-  ] = 
-  await Promise.all([ 
-
-    supabase 
-      .from("likes") 
-      .select( 
-        "id", 
-        { 
-          count:"exact", 
-          head:true 
-        } 
-      ) 
-      .eq( 
-        "video_id", 
-        videoId 
-      ), 
-
-    supabase 
-      .from("comments") 
-      .select( 
-        "id", 
-        { 
-          count:"exact", 
-          head:true 
-        } 
-      ) 
-      .eq( 
-        "video_id", 
-        videoId 
-      ), 
-
-    supabase 
-      .from("views") 
-      .select( 
-        "id", 
-        { 
-          count:"exact", 
-          head:true 
-        } 
-      ) 
-      .eq( 
-        "video_id", 
-        videoId 
-      ) 
-
-  ]); 
-
-  const likeCount = 
-  likesResult.count || 0; 
-
-  const commentCount = 
-  commentsResult.count || 0; 
-
-  const viewCount = 
-  viewsResult.count || 0; 
-
-  const likeEl = 
-  card.querySelector( 
-    ".like-count" 
-  ); 
-
-  const commentEl = 
-  card.querySelector( 
-    ".comment-count" 
-  );
-
-  const viewEl =
-  card.querySelector(
-    ".view-count"
-  );
-
-  if(likeEl) 
-    likeEl.textContent = 
-    formatCount( 
-      likeCount 
-    ); 
-
-  if(commentEl) 
-    commentEl.textContent = 
-    formatCount( 
-      commentCount 
+  try{
+    const { data, error } = await supabase.rpc(
+      "get_public_video_view_count",
+      { p_video_id: videoId }
     );
+
+    if(error){
+      console.warn("BIGULA public view-count query failed:", error.message);
+      return null;
+    }
+
+    const count = Number(data);
+    return Number.isFinite(count) && count >= 0 ? count : null;
+  }catch(error){
+    console.warn("BIGULA public view-count query failed:", error?.message || error);
+    return null;
+  }
+}
+
+/* =========================================================
+   CARD STATS
+========================================================= */
+
+async function loadCardStats(videoId, card){
+
+  const [
+    likesResult,
+    commentsResult,
+    viewCount
+  ] = await Promise.all([
+
+    supabase
+      .from("likes")
+      .select("id", { count:"exact", head:true })
+      .eq("video_id", videoId),
+
+    supabase
+      .from("comments")
+      .select("id", { count:"exact", head:true })
+      .eq("video_id", videoId),
+
+    getPublicVideoViewCount(videoId)
+
+  ]);
+
+  const likeCount = likesResult.count || 0;
+  const commentCount = commentsResult.count || 0;
+
+  const likeEl = card.querySelector(".like-count");
+  const commentEl = card.querySelector(".comment-count");
+  const viewEl = card.querySelector(".view-count");
+
+  if(likeEl)
+    likeEl.textContent = formatCount(likeCount);
+
+  if(commentEl)
+    commentEl.textContent = formatCount(commentCount);
 
   if(viewEl)
-    viewEl.textContent =
-    formatCount(
-      viewCount
-    );
+    viewEl.textContent = viewCount === null
+      ? "—"
+      : formatCount(viewCount);
 
   if(currentUser){ 
 
@@ -3747,14 +3715,11 @@ async function recordViewOnce(videoId, card = null){
     viewedVideos.add(videoId);
 
     // Refresh the visible count only after the database insert succeeds.
-    const { count, error: countError } = await supabase
-      .from("views")
-      .select("id", { count: "exact", head: true })
-      .eq("video_id", videoId);
+    const count = await getPublicVideoViewCount(videoId);
 
-    if(!countError && card?.isConnected){
+    if(card?.isConnected && count !== null){
       const viewEl = card.querySelector(".view-count");
-      if(viewEl) viewEl.textContent = formatCount(count || 0);
+      if(viewEl) viewEl.textContent = formatCount(count);
     }
   } catch(error) {
     console.warn("View record:", error?.message || error);
