@@ -15,8 +15,8 @@ as $$
   join public.videos as video
     on video.id = v.video_id
   where v.video_id = p_video_id
-    and coalesce(lower(trim(video.visibility)), 'public') in ('public', 'everyone')
-    and coalesce(lower(trim(video.status)), 'published') in ('published', 'public', 'approved');
+    and coalesce(nullif(lower(trim(video.visibility)), ''), 'public') in ('public', 'everyone')
+    and coalesce(nullif(lower(trim(video.status)), ''), 'published') in ('published', 'public', 'approved');
 $$;
 
 revoke all on function public.get_public_video_view_count(uuid) from public;
