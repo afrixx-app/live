@@ -341,7 +341,7 @@ main{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
           <span id="viewsMeta">0 / 100</span>
           <span id="viewsPercent">0%</span>
         </div>
-        <small>Target: 100 completed qualified views</small>
+        <small>Target: 100 recorded views</small>
       </div>
 
       <div class="req">
@@ -360,7 +360,7 @@ main{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
   <section class="start-panel" id="startPanel">
     <div class="start-copy">
       <strong id="startTitle">Identity verification is locked</strong>
-      <p id="startDescription">Complete all three requirements above. The Start button will unlock when your eligibility has been confirmed.</p>
+      <p id="startDescription">Complete all four requirements above. The Start button will unlock when your eligibility has been confirmed.</p>
     </div>
     <button class="btn btn-dark" id="startBtn" type="button" disabled>START</button>
   </section>
@@ -544,7 +544,7 @@ function updateStartButton() {
     $("startBtn").classList.remove("btn-green");
   } else {
     $("startTitle").textContent = "Identity verification is locked";
-    $("startDescription").textContent = "Complete all three requirements above. The Start button will unlock when your eligibility has been confirmed.";
+    $("startDescription").textContent = "Complete all four requirements above. The Start button will unlock when your eligibility has been confirmed.";
     $("startBtn").textContent = "START";
     $("startBtn").classList.add("btn-dark");
     $("startBtn").classList.remove("btn-green");
@@ -666,7 +666,7 @@ async function loadEligibility() {
           .from("views")
           .select("id", { count: "exact", head: true })
           .in("video_id", videoIds)
-          .eq("completed", true)
+          
       : { count: 0, error: null };
 
     const errors = [
