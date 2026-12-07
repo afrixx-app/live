@@ -2848,7 +2848,7 @@ async function addVideoCard(
   );
 
   // Add one native ad after every four ordinary cards.
-  // The ad is placed in the fifth, tenth, fifteenth, etc.
+  // The ad is placed in the third, sixth, ninth, etc.
   const cardIndex = feed.querySelectorAll(".feed-card").length;
   const shouldShowNativeAd = (cardIndex + 1) % 3 === 0;
 
