@@ -2033,6 +2033,19 @@ async function initializeBigulaNativeAds() {
 
 }
 
+/* Release the native feed when this screen is left.
+   The AdMob plugin allows at most two active feed managers. */
+window.addEventListener("pagehide", () => {
+  const feed = bigulaNativeAdFeed;
+  bigulaNativeAdFeed = null;
+  bigulaNativeAdsReady = false;
+  if (feed) {
+    void feed.destroy().catch(error => {
+      console.warn("BIGULA home native ad feed cleanup failed:", error?.message || error);
+    });
+  }
+});
+
 /* BIGULA_NATIVE_PUSH_SETUP
    Register the Android FCM token against the signed-in Supabase user.
 */
