@@ -1056,7 +1056,7 @@ async function initializeNotificationsNativeAd(){
     await AdMob.initialize();
 
     const feed = await NativeAdFeed.create({
-      feedId: "bigula-notifications",
+      feedId: "bigula-app-native-feed",
       adId: BIGULA_NOTIFICATIONS_AD_UNIT_ID,
       template: NativeAdTemplate.Small,
       isTesting: false,
@@ -1078,6 +1078,13 @@ async function initializeNotificationsNativeAd(){
         adContainer.classList.remove("visible");
       }
     );
+
+    // Release this page's native feed before another BIGULA page creates one.
+    window.addEventListener("pagehide", () => {
+      void feed.destroy().catch(error =>
+        console.warn("BIGULA notifications native feed cleanup failed:", error?.message || error)
+      );
+    }, { once: true });
 
     // Keep the ad at the bottom of the page, below every notification.
     adSlot.setAttribute("feed-id", "bigula-notifications");
