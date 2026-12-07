@@ -108,6 +108,39 @@ header{
 }
 .clear-read-btn:disabled{opacity:.45;cursor:not-allowed;}
 
+.notifications-ad{
+  display:none;
+  width:calc(100% - 28px);
+  max-width:700px;
+  margin:24px auto 30px;
+  padding:16px;
+  background:#fff;
+  border:1px solid #e5e5e5;
+  border-radius:14px;
+  box-shadow:0 2px 10px rgba(0,0,0,.04);
+  text-align:center;
+}
+.notifications-ad.visible{display:block}
+.notifications-ad-label{
+  margin-bottom:10px;
+  color:#8a6a12;
+  font-size:10px;
+  font-weight:900;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+}
+.notifications-ad capacitor-admob-native{
+  display:block;
+  width:100%;
+  min-width:120px;
+  min-height:120px;
+  height:120px;
+  max-width:520px;
+  margin:0 auto;
+  border-radius:10px;
+  overflow:hidden;
+}
+
 .notification{
   width:100%;
   display:flex;
@@ -267,6 +300,15 @@ header{
 
 </main>
 
+<!-- Bottom native advertisement. Only visible in the installed BIGULA app. -->
+<section class="notifications-ad" id="notificationsAd" aria-label="Sponsored advertisement">
+  <div class="notifications-ad-label">Sponsored</div>
+  <capacitor-admob-native
+    id="notificationsNativeAd"
+    feed-id="bigula-notifications"
+    slot-key="bigula-notifications-bottom">
+  </capacitor-admob-native>
+</section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -990,6 +1032,67 @@ function goHome(){
 
 loadNotifications();
 
+</script>
+
+<script type="module">
+import {
+  AdMob,
+  NativeAdFeed,
+  NativeAdTemplate,
+  NativeAdPluginEvents
+} from "https://esm.sh/@capacitor-community/admob@8.5.1?bundle";
+
+const BIGULA_NOTIFICATIONS_AD_UNIT_ID =
+  "ca-app-pub-4698417644270050/9468890278";
+
+async function initializeNotificationsNativeAd(){
+  const adContainer = document.getElementById("notificationsAd");
+  const adSlot = document.getElementById("notificationsNativeAd");
+
+  // Native feed ads are supported only inside the installed Android/iOS app.
+  if (!window.Capacitor?.isNativePlatform?.()) return;
+
+  try {
+    await AdMob.initialize();
+
+    const feed = await NativeAdFeed.create({
+      feedId: "bigula-notifications",
+      adId: BIGULA_NOTIFICATIONS_AD_UNIT_ID,
+      template: NativeAdTemplate.Small,
+      isTesting: false,
+      androidScrollSnapshot: true
+    });
+
+    await feed.addListener(
+      NativeAdPluginEvents.Loaded,
+      event => {
+        console.log("BIGULA notifications production ad loaded:", event);
+        adContainer.classList.add("visible");
+      }
+    );
+
+    await feed.addListener(
+      NativeAdPluginEvents.FailedToLoad,
+      event => {
+        console.warn("BIGULA notifications ad failed to load:", event);
+        adContainer.classList.remove("visible");
+      }
+    );
+
+    // Keep the ad at the bottom of the page, below every notification.
+    adSlot.setAttribute("feed-id", "bigula-notifications");
+    adSlot.setAttribute("slot-key", "bigula-notifications-bottom");
+    adContainer.classList.add("visible");
+  } catch (error) {
+    console.warn(
+      "BIGULA notifications ad could not initialize:",
+      error?.message || error
+    );
+    adContainer.classList.remove("visible");
+  }
+}
+
+void initializeNotificationsNativeAd();
 </script>
 
 </body>
