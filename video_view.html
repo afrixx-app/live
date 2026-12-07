@@ -46,7 +46,7 @@ async function setupVideoViewAd(){
   try {
     await AdMob.initialize();
 
-    const feedId = "bigula-video-view";
+    const feedId = "bigula-app-native-feed";
     const feed = await NativeAdFeed.create({
       feedId,
       adId: "ca-app-pub-4698417644270050/9468890278",
@@ -63,6 +63,13 @@ async function setupVideoViewAd(){
       NativeAdPluginEvents.FailedToLoad,
       event => console.warn("BIGULA video-view ad failed:", event)
     );
+
+    // Release this page's native feed before another BIGULA page creates one.
+    window.addEventListener("pagehide", () => {
+      void feed.destroy().catch(error =>
+        console.warn("BIGULA video-view native feed cleanup failed:", error?.message || error)
+      );
+    }, { once: true });
 
     const slot = document.createElement("capacitor-admob-native");
     slot.setAttribute("feed-id", feedId);
