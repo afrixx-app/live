@@ -597,11 +597,6 @@ async function init() {
     monetizationData = monetization || null;
     verificationStatus = monetizationData?.verification_status || null;
 
-    if (verificationStatus === "verified") {
-      location.replace("creator-earnings.html");
-      return;
-    }
-
     // Run independent reads in parallel. Eligibility renders its own errors.
     await Promise.all([
       loadEligibility(),
@@ -971,11 +966,8 @@ async function loadMonetization(existingData = null) {
   if (data?.country) $("country").value = data.country;
 
   if (verificationStatus === "verified") {
-    location.replace("creator-earnings.html");
-    return;
-  }
-
-  if (verificationStatus === "pending") {
+    $("accountBadge").textContent = "Identity verified";
+  } else if (verificationStatus === "pending") {
     $("accountBadge").textContent = "Verification pending";
     if (!$("creatorSections").classList.contains("hidden")) {
       showVerificationWaiting();
