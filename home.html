@@ -1527,6 +1527,14 @@ button{
 .status-card .status-overlay{position:absolute;left:16px;right:16px;bottom:90px;z-index:2;background:linear-gradient(transparent,#000b);padding:60px 0 14px}
 .status-card .status-caption{font-size:16px;font-weight:700;margin-bottom:7px}
 .status-card .status-byline{font-size:12px;color:#ddd}
+.bigula-ad-label{
+  color:#d4af37;
+  font-size:10px;
+  font-weight:900;
+  letter-spacing:1.3px;
+  text-transform:uppercase;
+  margin:8px 0 2px;
+}
 .status-ad-card{
   min-height:100dvh;
   height:100%;
@@ -3042,6 +3050,10 @@ async function addVideoCard(
 
       adSlot.classList.add("bigula-native-ad-slot");
 
+      const adLabel = document.createElement("div");
+      adLabel.className = "bigula-ad-label";
+      adLabel.textContent = "Sponsored";
+      videoInfo.appendChild(adLabel);
       videoInfo.appendChild(adSlot);
 
     }
