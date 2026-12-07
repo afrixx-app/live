@@ -1972,7 +1972,9 @@ async function initializeBigulaNativeAds() {
 
       feedId: BIGULA_NATIVE_FEED_ID,
 
-      template: NativeAdTemplate.Small,
+      // Medium supports video creatives; Small can fail when Google
+      // returns a video ad and does not automatically retry.
+      template: NativeAdTemplate.Medium,
 
       isTesting: true,
 
@@ -2982,6 +2984,7 @@ async function addVideoCard(
   /* =========================================
      BIGULA ADMOB NATIVE AD SLOT
      One ad every five video cards.
+      Medium format accommodates both image and video creatives.
   ========================================= */
 
   if (
@@ -3010,15 +3013,18 @@ async function addVideoCard(
         "bigula-video-" + String(video.id)
       );
 
-      // Small native ads require at least 120 × 120 pixels.
+      // Medium native ads need enough room for the full creative.
+      // Keep the slot inside the left-side video information column.
       adSlot.style.display = "block";
-      adSlot.style.width = "120px";
-      adSlot.style.height = "120px";
-      adSlot.style.minWidth = "120px";
-      adSlot.style.minHeight = "120px";
+      adSlot.style.width = "100%";
+      adSlot.style.maxWidth = "240px";
+      adSlot.style.height = "300px";
+      adSlot.style.minWidth = "144px";
+      adSlot.style.minHeight = "300px";
       adSlot.style.marginTop = "10px";
       adSlot.style.borderRadius = "12px";
       adSlot.style.overflow = "hidden";
+      adSlot.style.backgroundColor = "#151515";
 
       adSlot.classList.add("bigula-native-ad-slot");
 
