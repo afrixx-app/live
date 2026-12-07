@@ -341,7 +341,7 @@ main{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
           <span id="viewsMeta">0 / 100</span>
           <span id="viewsPercent">0%</span>
         </div>
-        <small>Target: 100 recorded views</small>
+        <small>Target: 100 unique recorded views</small>
       </div>
 
       <div class="req">
@@ -650,7 +650,8 @@ async function loadEligibility() {
         .from("videos")
         .select("id")
         .eq("user_id", currentUser.id)
-        .eq("status", "published"),
+        .eq("status", "published")
+        .or("visibility.eq.public,visibility.is.null"),
 
       // Count unresolved claims reported against this creator.
       sb
