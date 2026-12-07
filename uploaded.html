@@ -263,6 +263,16 @@ async function initUploadedPageAds(){
   }
 }
 
+window.addEventListener("pagehide", () => {
+  const feed = uploadedAdFeed;
+  uploadedAdFeed = null;
+  if (feed) {
+    void feed.destroy().catch(error => {
+      console.warn("BIGULA uploaded-page native ad feed cleanup failed:", error?.message || error);
+    });
+  }
+});
+
 function value(v){
   return String(v??"").trim().toLowerCase();
 }
