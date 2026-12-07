@@ -72,6 +72,17 @@ button{
   flex-shrink:0;
   border-radius:10px;
   display:block;
+  transform-origin:center;
+  animation:bigulaLogoPulse 3.2s ease-in-out infinite;
+}
+
+@keyframes bigulaLogoPulse{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.075)}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .logo{animation:none}
 }
 
 .search-wrap{
@@ -83,6 +94,8 @@ button{
 #search{
   width:100%;
   height:40px;
+  font-weight:700;
+  font-size:14px;
 
   border:1px solid #333;
   border-radius:22px;
@@ -96,7 +109,10 @@ button{
 }
 
 #search::placeholder{
-  color:#888;
+  color:#e2e2e9;
+  opacity:1;
+  font-weight:800;
+  letter-spacing:.25px;
 }
 
 #search:focus{
@@ -129,62 +145,55 @@ button{
   top:62px;
   left:0;
   right:0;
-
-  height:48px;
-
+  height:54px;
   z-index:49;
-
   display:flex;
   align-items:center;
-
-  background:rgba(0,0,0,.94);
-  border-bottom:1px solid #222;
-
+  gap:7px;
+  padding:6px 10px;
+  background:rgba(12,12,17,.97);
+  border-bottom:1px solid #292936;
+  box-shadow:0 5px 18px rgba(0,0,0,.28);
   overflow-x:auto;
   scrollbar-width:none;
 }
 
-.tabs::-webkit-scrollbar{
-  display:none;
-}
+.tabs::-webkit-scrollbar{display:none}
 
 .tab{
-  height:48px;
-
+  position:relative;
+  flex:1 0 auto;
+  height:40px;
   min-width:20%;
-
-  padding:0 15px;
-
-  border:0;
-  background:none;
-
-  color:#888;
-
-  font-size:14px;
-  font-weight:700;
-
+  padding:0 16px;
+  border:1px solid transparent;
+  border-radius:12px;
+  background:transparent;
+  color:#a5a5b2;
+  font-size:13px;
+  font-weight:750;
+  letter-spacing:.15px;
   white-space:nowrap;
+  transition:background .2s ease,border-color .2s ease,color .2s ease,box-shadow .2s ease;
+}
+
+.tab:hover{
+  color:#fff;
+  background:rgba(255,255,255,.07);
 }
 
 .tab.active{
-  color:#fff;
-  position:relative;
+  color:#17130a;
+  border-color:#ffd66b;
+  background:linear-gradient(135deg,#ffe18a 0%,#f4bd3d 52%,#d99520 100%);
+  box-shadow:0 3px 13px rgba(245,189,53,.28),inset 0 1px 0 rgba(255,255,255,.5);
 }
 
-.tab.active::after{
-  content:"";
+.tab.active::after{display:none}
 
-  position:absolute;
-
-  left:18px;
-  right:18px;
-  bottom:0;
-
-  height:3px;
-
-  border-radius:3px;
-
-  background:#fff;
+.tab:focus-visible{
+  outline:2px solid #fff;
+  outline-offset:2px;
 }
 
 /* =========================================================
@@ -1447,6 +1456,7 @@ button{
 
   .tabs{
     top:58px;
+    height:54px;
   }
 
   #feed{
@@ -1518,6 +1528,31 @@ button{
 .status-card .status-caption{font-size:16px;font-weight:700;margin-bottom:7px}
 .status-card .status-byline{font-size:12px;color:#ddd}
 
+/* Status posting shortcut — only shown while the Status tab is active. */
+.status-post-button{
+  position:fixed;
+  top:126px;
+  right:14px;
+  z-index:80;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:42px;
+  padding:0 16px;
+  border:1px solid rgba(255,225,138,.65);
+  border-radius:13px;
+  background:linear-gradient(135deg,#ffe18a 0%,#f4bd3d 55%,#d99520 100%);
+  color:#17130a;
+  font-size:13px;
+  font-weight:850;
+  box-shadow:0 5px 18px rgba(245,189,53,.25);
+}
+.status-post-button:active{transform:scale(.97)}
+@media(max-width:500px){
+  .status-post-button{top:120px;right:10px}
+}
+
 </style>
 </head>
 
@@ -1539,7 +1574,7 @@ button{
       id="search"
       type="search"
       autocomplete="off"
-      placeholder="Search BIGULA"
+      placeholder="Search BIGULA..."
     >
 
     <button
@@ -1795,7 +1830,12 @@ import {
 "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
 
 import { FirebaseMessaging } from "https://esm.sh/@capacitor-firebase/messaging@8.5.2?bundle";
-
+import {
+  AdMob,
+  NativeAdFeed,
+  NativeAdTemplate,
+  NativeAdPluginEvents
+} from "https://esm.sh/@capacitor-community/admob@8.5.1?bundle";
 
 
 /* =========================================================
@@ -1876,7 +1916,120 @@ document.getElementById("accountLabel");
    STATE 
 \\========================================================= */ 
 
+
 let currentUser = null;
+
+/* =========================================
+   BIGULA ADMOB NATIVE ADS
+========================================= */
+
+// Set to false to disable native ads without
+// removing the AdMob integration.
+const BIGULA_ADS_ENABLED = true;
+
+// Google official test Native Advanced Ad Unit ID.
+// Change to BIGULA's production ID after testing.
+const BIGULA_NATIVE_AD_UNIT_ID =
+  "ca-app-pub-3940256099942544/2247696110";
+
+const BIGULA_NATIVE_FEED_ID = "bigula-home-feed";
+
+let bigulaNativeAdFeed = null;
+let bigulaNativeAdsReady = false;
+let bigulaNativeAdsInitializing = false;
+
+
+async function initializeBigulaNativeAds() {
+
+  if (bigulaNativeAdsReady) {
+    return true;
+  }
+
+  if (!BIGULA_ADS_ENABLED) {
+    console.log("BIGULA native ads are disabled.");
+    return false;
+  }
+
+  if (bigulaNativeAdsInitializing) {
+    return false;
+  }
+
+  if (!window.Capacitor?.isNativePlatform?.()) {
+    console.log("BIGULA native ads require the Android app.");
+    return false;
+  }
+
+  bigulaNativeAdsInitializing = true;
+
+  try {
+
+    // Initialize Google's Mobile Ads SDK.
+    await AdMob.initialize();
+
+    // Create BIGULA's native ad feed in TEST MODE.
+    // Google supplies the official test ad unit automatically.
+    bigulaNativeAdFeed = await NativeAdFeed.create({
+
+      feedId: BIGULA_NATIVE_FEED_ID,
+
+      template: NativeAdTemplate.Small,
+
+      isTesting: true,
+
+      androidScrollSnapshot: true,
+
+      style: {
+        backgroundColor: "#151515",
+        cornerRadius: 12,
+        headlineColor: "#ffffff",
+        bodyColor: "#dddddd",
+        callToActionBackgroundColor: "#d4af37",
+        callToActionColor: "#090909"
+      }
+
+    });
+
+    // Listen for successful ad loads.
+    await bigulaNativeAdFeed.addListener(
+      NativeAdPluginEvents.Loaded,
+      event => {
+        console.log("BIGULA test native ad loaded:", event);
+      }
+    );
+
+    // Report ad loading failures.
+    await bigulaNativeAdFeed.addListener(
+      NativeAdPluginEvents.FailedToLoad,
+      event => {
+        console.error("BIGULA native ad failed to load:", event);
+      }
+    );
+
+    bigulaNativeAdsReady = true;
+
+    console.log("BIGULA native ad feed initialized in TEST MODE.");
+
+    return true;
+
+  } catch (error) {
+
+    bigulaNativeAdFeed = null;
+    bigulaNativeAdsReady = false;
+
+    console.error(
+      "BIGULA native ads initialization failed:",
+      error?.message || error
+    );
+
+    return false;
+
+  } finally {
+
+    bigulaNativeAdsInitializing = false;
+
+  }
+
+}
 
 /* BIGULA_NATIVE_PUSH_SETUP
    Register the Android FCM token against the signed-in Supabase user.
@@ -1948,7 +2101,8 @@ let videos = [];
 
 let visibleVideos = []; 
 
-let observer = null; 
+let observer = null;
+let statusObserver = null;
 
 let activeVideo = null; 
 
@@ -2279,20 +2433,64 @@ function getVideoUserId(
    VIDEO URL 
 \\========================================================= */ 
 
-function getVideoUrl( 
-  video={} 
-){ 
+const BIGULA_R2_PUBLIC_BASE = "https://media.bigula.stream";
 
-  return ( 
-    video.video_url || 
-    video.url || 
-    video.public_url || 
-    video.file_url || 
-    video.storage_url || 
-    video.path || 
-    "" 
-  ); 
+function getR2MediaUrl(value, mediaType = "") {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
 
+  try {
+    const parsed = new URL(raw, location.href);
+
+    // Already migrated media and external providers are left untouched.
+    if (parsed.hostname === "media.bigula.stream" ||
+        parsed.hostname.endsWith(".r2.dev")) return raw;
+
+    const marker = "/storage/v1/object/public/";
+    const index = parsed.pathname.indexOf(marker);
+    if (index === -1) return raw;
+
+    const objectPath = parsed.pathname.slice(index + marker.length);
+    const slash = objectPath.indexOf("/");
+    if (slash === -1) return raw;
+
+    const bucket = decodeURIComponent(objectPath.slice(0, slash)).toLowerCase();
+    const filePath = objectPath.slice(slash + 1)
+      .split("/")
+      .map(part => encodeURIComponent(decodeURIComponent(part)))
+      .join("/");
+    const ext = (filePath.split(".").pop() || "").toLowerCase();
+    const isVideo = mediaType === "video" ||
+      ["mp4", "webm", "mov", "m4v", "m3u8"].includes(ext);
+
+    let key = "";
+    if (bucket === "videos") {
+      key = `videos/${filePath}`;
+    } else if (["status", "status-media", "statuses"].includes(bucket)) {
+      key = `${isVideo ? "videos" : "images"}/${filePath}`;
+    } else if (["avatars", "profile-images", "images"].includes(bucket)) {
+      key = `images/${filePath}`;
+    } else {
+      // Unknown buckets are deliberately not guessed.
+      return raw;
+    }
+
+    return `${BIGULA_R2_PUBLIC_BASE}/${key}${parsed.search}`;
+  } catch (_) {
+    return raw;
+  }
+}
+
+function getVideoUrl(video = {}) {
+  const source =
+    video.video_url ||
+    video.url ||
+    video.public_url ||
+    video.file_url ||
+    video.storage_url ||
+    video.path ||
+    "";
+  return getR2MediaUrl(source, "video");
 } 
 
 
@@ -2333,8 +2531,12 @@ async function loadVideos(){
     if(error) 
       throw error; 
 
-    videos = 
-    data || []; 
+    // The main feed must never include private or unlisted uploads.
+    // Legacy rows without visibility are treated as public for compatibility.
+    videos = (data || []).filter(video => {
+      const visibility = String(video.visibility || "public").toLowerCase().trim();
+      return visibility === "public";
+    });
 
     await prepareFeed(); 
 
@@ -2389,23 +2591,34 @@ async function loadFeedPreferences(){
 
   if (followedIdsLoadedFor === currentUser.id) return;
 
+  // Use the last known follows immediately so the first card never waits for
+  // a network request. Refresh the set in the background for later feed loads.
+  const followsCacheKey = "bigula_followed_creator_ids_" + currentUser.id;
   try {
-    const { data, error } = await supabase
-      .from("followers")
-      .select("following_id")
-      .eq("follower_id", currentUser.id);
+    const cached = JSON.parse(localStorage.getItem(followsCacheKey) || "[]");
+    if (Array.isArray(cached)) followedCreatorIds = new Set(cached.filter(Boolean));
+  } catch (_) {}
 
-    if (error) throw error;
+  void (async () => {
+    try {
+      const { data, error } = await supabase
+        .from("followers")
+        .select("following_id")
+        .eq("follower_id", currentUser.id);
 
-    followedCreatorIds = new Set(
-      (data || []).map(row => row.following_id).filter(Boolean)
-    );
-    followedIdsLoadedFor = currentUser.id;
-  } catch (error) {
-    console.warn("Could not load followed creators for feed ranking:", error?.message || error);
-    followedCreatorIds = new Set();
-    // Don't mark as loaded on error, so a later tab change can retry.
-  }
+      if (error) throw error;
+
+      followedCreatorIds = new Set(
+        (data || []).map(row => row.following_id).filter(Boolean)
+      );
+      followedIdsLoadedFor = currentUser.id;
+      try {
+        localStorage.setItem(followsCacheKey, JSON.stringify([...followedCreatorIds]));
+      } catch (_) {}
+    } catch (error) {
+      console.warn("Could not load followed creators for feed ranking:", error?.message || error);
+    }
+  })();
 }
 
 function getVideoRankingScore(video){
@@ -2441,11 +2654,61 @@ function sortFeedVideos(list){
    PREPARE FEED
 \\========================================================= */
 
+/* =========================================================
+   WATCHED VIDEO HISTORY
+========================================================= */
+
+const watchedVideoIds = new Set();
+
+function watchedVideosStorageKey(){
+  return "bigula_watched_video_ids_" + (currentUser?.id || "this_device");
+}
+
+function loadWatchedVideoIds(){
+  watchedVideoIds.clear();
+  try {
+    const stored = JSON.parse(localStorage.getItem(watchedVideosStorageKey()) || "[]");
+    if (Array.isArray(stored)) {
+      stored.forEach(id => {
+        if (id !== null && id !== undefined) watchedVideoIds.add(String(id));
+      });
+    }
+  } catch (_) {}
+}
+
+function markVideoWatched(videoId){
+  if (videoId === null || videoId === undefined || videoId === "") return;
+  const id = String(videoId);
+  if (watchedVideoIds.has(id)) return;
+  watchedVideoIds.add(id);
+  try {
+    // Keep a generous history so watched videos do not reappear just because
+    // the app was closed and opened again. New/unwatched uploads stay eligible.
+    localStorage.setItem(
+      watchedVideosStorageKey(),
+      JSON.stringify([...watchedVideoIds].slice(-5000))
+    );
+  } catch (error) {
+    console.warn("Could not save watched-video history:", error?.message || error);
+  }
+}
+
+/* =========================================================
+   PREPARE FEED
+\========================================================= */
+
 async function prepareFeed(){
   const token = ++feedRenderToken;
   const tabAtStart = currentTab;
-  await loadFeedPreferences();
+  // Interests are read synchronously; followed creators refresh in the background.
+  void loadFeedPreferences();
   if (token !== feedRenderToken || tabAtStart !== currentTab) return;
+
+  // Stop Status playback and remove its shortcut whenever the user leaves the tab.
+  if (currentTab !== "status") {
+    stopStatusObserver();
+    hideStatusPostButton();
+  }
 
   // Live broadcasting is not available yet. Do not present ordinary videos as live.
   if (currentTab === "live") {
@@ -2482,6 +2745,12 @@ async function prepareFeed(){
   } else {
     list = sortFeedVideos(list);
   }
+  // Keep watched videos out of the feed while any unwatched videos remain.
+  // If every available result has been watched, allow the catalogue to repeat.
+  loadWatchedVideoIds();
+  const unwatchedList = list.filter(video => !watchedVideoIds.has(String(video.id)));
+  if (unwatchedList.length) list = unwatchedList;
+
   visibleVideos = list;
   await renderFeed(list, token);
 }
@@ -2509,21 +2778,25 @@ async function renderFeed(
     return;
   } 
 
-  feed.innerHTML = ""; 
+  stopStatusObserver();
+  feed.innerHTML = "";
 
-  if(observer) 
-    observer.disconnect(); 
+  if(observer)
+    observer.disconnect();
 
-  for( 
-    const video 
-    of list 
-  ){ 
+  // Build the first card immediately and start observing it before doing any
+  // remaining card work. This lets the first video attempt autoplay at once.
+  if (token !== feedRenderToken) return;
+  await addVideoCard(list[0], token, true);
+  if (token !== feedRenderToken) return;
+  setupObserver();
+
+  // Add the rest without waiting for profile requests; those hydrate each card
+  // independently after its layout is already visible.
+  for (let i = 1; i < list.length; i++) {
     if (token !== feedRenderToken) return;
-    await addVideoCard(video, token);
-    if (token !== feedRenderToken) return;
-  } 
-
-  if (token === feedRenderToken) setupObserver(); 
+    await addVideoCard(list[i], token, false);
+  }
 
 } 
 
@@ -2533,178 +2806,155 @@ async function renderFeed(
    ADD VIDEO CARD 
 \\========================================================= */ 
 
-async function addVideoCard( 
+
+async function addVideoCard(
   video,
-  token = feedRenderToken
-){ 
+  token = feedRenderToken,
+  isFirstCard = false
+) {
 
-  const userId = 
-  getVideoUserId( 
-    video 
-  ); 
+  const userId = getVideoUserId(video);
 
-  const profile = 
-  await getUserProfile( 
-    userId 
-  ); 
-  if (token !== feedRenderToken) return;
+  // Do not delay card creation while loading creator details.
+  const creatorName = "BIGULA Creator";
+  const avatar = "";
 
-  const creatorName = 
-  profile?.full_name || 
-  profile?.name || 
-  profile?.display_name || 
-  "BIGULA Creator";
+  const url = getVideoUrl(video);
 
-  video.share_creator_name = creatorName; 
+  // Use thumbnail_url as the feed poster.
+  const thumbnailUrl = getR2MediaUrl(
+    video.thumbnail_url || "",
+    "image"
+  );
 
-  const avatar = 
-  profile?.avatar_url || 
-  profile?.photo_url || 
-  profile?.profile_photo || 
-  profile?.avatar || 
-  ""; 
+  // Add one native ad after every four ordinary cards.
+  // The ad is placed in the fifth, tenth, fifteenth, etc.
+  const cardIndex = feed.querySelectorAll(".feed-card").length;
+  const shouldShowNativeAd = (cardIndex + 1) % 5 === 0;
 
-  const url = 
-  getVideoUrl( 
-    video 
-  ); 
+  const card = document.createElement("article");
 
-  const card = 
-  document.createElement( 
-    "article" 
-  ); 
+  card.className = "feed-card";
+  card.dataset.videoId = video.id;
 
-  card.className = 
-  "feed-card"; 
+  card.innerHTML = `
 
-  card.dataset.videoId = 
-  video.id; 
+    <video
+      class="video"
+      playsinline
+      preload="${isFirstCard ? "auto" : "metadata"}"
+      ${thumbnailUrl ? `poster="${esc(thumbnailUrl)}"` : ""}
+      ${url ? `src="${esc(url)}"` : ""}
+    ></video>
 
-  card.innerHTML = ` 
+    <div class="video-loading">
+      ${url ? "" : "Video unavailable"}
+    </div>
 
-    <video 
-      class="video" 
-      playsinline 
-      preload="metadata" 
-      ${url ? `src="${esc(url)}"` : ""} 
-    ></video> 
+    <div class="video-shade"></div>
 
-    <div class="video-loading"> 
-      ${url ? "" : "Video unavailable"} 
-    </div> 
+    <div class="pause-indicator">
+      ▶
+    </div>
 
-    <div class="video-shade"></div> 
+    <div class="double-heart">
+      ❤️
+    </div>
 
-    <div class="pause-indicator"> 
-      ▶ 
-    </div> 
+    <div class="video-info">
 
-    <div class="double-heart"> 
-      ❤️ 
-    </div> 
+      <div class="creator-line">
 
-    <div class="video-info"> 
+        <div class="creator-avatar">
+          ${
+            avatar
+              ? `<img src="${esc(avatar)}" alt="">`
+              : esc(creatorName.charAt(0).toUpperCase())
+          }
+        </div>
 
-      <div class="creator-line"> 
-
-        <div class="creator-avatar"> 
-
-          ${ 
-            avatar 
-            ? 
-            `<img 
-              src="${esc(avatar)}" 
-              alt="" 
-            >` 
-            : 
-            esc( 
-              creatorName 
-                .charAt(0) 
-                .toUpperCase() 
-            ) 
-          } 
-
-        </div> 
-
-        <button 
-          class="creator-name creator-profile-link" 
+        <button
+          class="creator-name creator-profile-link"
           type="button"
           data-user-id="${esc(userId || "")}"
         >
-          ${esc(creatorName)} 
-        </button> 
+          ${esc(creatorName)}
+        </button>
 
-        <button 
-          class="follow-btn" 
-          data-user-id="${esc(userId || "")}" 
-        > 
-          Follow 
-        </button> 
+        <button
+          class="follow-btn"
+          data-user-id="${esc(userId || "")}"
+        >
+          Follow
+        </button>
 
-      </div> 
+      </div>
 
-      <div class="video-title"> 
-        ${esc(video.title || "")} 
-      </div> 
+      <div class="video-title">
+        ${esc(video.title || "")}
+      </div>
 
-      <div class="video-description"> 
-        ${esc(video.description || "")} 
-      </div> 
+      <div class="video-description">
+        ${esc(video.description || "")}
+      </div>
 
-    </div> 
+    </div>
 
-    <div class="actions"> 
+    <div class="actions">
 
-      <button 
-        class="action like-button" 
-        data-video-id="${esc(video.id)}" 
-      > 
+      <button
+        class="action like-button"
+        data-video-id="${esc(video.id)}"
+      >
 
         <span class="action-icon like-symbol" aria-hidden="true">
-          <span class="like-mark">♡</span><span class="like-spark">✦</span>
-        </span> 
+          <span class="like-mark">♡</span>
+          <span class="like-spark">✦</span>
+        </span>
 
-        <span class="action-count like-count"> 
-          0 
-        </span> 
+        <span class="action-count like-count">
+          0
+        </span>
 
-      </button> 
+      </button>
 
-      <button 
-        class="action comment-button" 
-        data-video-id="${esc(video.id)}" 
-      > 
+      <button
+        class="action comment-button"
+        data-video-id="${esc(video.id)}"
+      >
 
-        <span class="action-icon"> 
-          💬 
-        </span> 
+        <span class="action-icon">
+          💬
+        </span>
 
-        <span class="action-count comment-count"> 
-          0 
-        </span> 
+        <span class="action-count comment-count">
+          0
+        </span>
 
-      </button> 
+      </button>
 
-      <button 
-        class="action view-button" 
-        data-video-id="${esc(video.id)}" 
+      <button
+        class="action view-button"
+        data-video-id="${esc(video.id)}"
         type="button"
-      > 
+      >
 
         <span class="action-icon view-symbol" aria-hidden="true">
-          <span class="view-bars"><i></i><i></i><i></i><i></i></span>
-        </span> 
+          <span class="view-bars">
+            <i></i><i></i><i></i><i></i>
+          </span>
+        </span>
 
-        <span class="action-count view-count"> 
-          0 
-        </span> 
+        <span class="action-count view-count">
+          0
+        </span>
 
-      </button> 
+      </button>
 
-      <button 
-        class="action share-button" 
-        data-video-id="${esc(video.id)}" 
-      > 
+      <button
+        class="action share-button"
+        data-video-id="${esc(video.id)}"
+      >
 
         <span class="action-icon share-symbol" aria-hidden="true">
           <span class="share-node share-node-a"></span>
@@ -2712,81 +2962,209 @@ async function addVideoCard(
           <span class="share-node share-node-c"></span>
           <span class="share-line share-line-a"></span>
           <span class="share-line share-line-b"></span>
-        </span> 
+        </span>
 
-        <span class="action-count"> 
-          Share 
-        </span> 
+        <span class="action-count">
+          Share
+        </span>
 
-      </button> 
+      </button>
 
-    </div> 
-  `; 
+    </div>
+  `;
 
-  feed.appendChild( 
-    card 
-  ); 
+  feed.appendChild(card);
 
-  const videoEl = 
-  card.querySelector( 
-    ".video" 
-  ); 
+  if (observer && !isFirstCard) {
+    observer.observe(card);
+  }
 
-  videoEl.addEventListener( 
-    "click", 
-    () => 
-      handleVideoTap( 
-        card, 
-        videoEl, 
-        video 
-      ) 
+  /* =========================================
+     BIGULA ADMOB NATIVE AD SLOT
+     One ad every five video cards.
+  ========================================= */
+
+  if (
+    shouldShowNativeAd &&
+    BIGULA_ADS_ENABLED &&
+    bigulaNativeAdsReady &&
+    bigulaNativeAdFeed
+  ) {
+
+    const videoInfo = card.querySelector(".video-info");
+
+    if (videoInfo) {
+
+      const adSlot = document.createElement(
+        "capacitor-admob-native"
+      );
+
+      // Use a stable key based on the actual video ID.
+      adSlot.setAttribute(
+        "feed-id",
+        BIGULA_NATIVE_FEED_ID
+      );
+
+      adSlot.setAttribute(
+        "slot-key",
+        "bigula-video-" + String(video.id)
+      );
+
+      // Small native ads require at least 120 × 120 pixels.
+      adSlot.style.display = "block";
+      adSlot.style.width = "120px";
+      adSlot.style.height = "120px";
+      adSlot.style.minWidth = "120px";
+      adSlot.style.minHeight = "120px";
+      adSlot.style.marginTop = "10px";
+      adSlot.style.borderRadius = "12px";
+      adSlot.style.overflow = "hidden";
+
+      adSlot.classList.add("bigula-native-ad-slot");
+
+      videoInfo.appendChild(adSlot);
+
+    }
+
+  }
+
+  // Load creator details without delaying the video card.
+  if (userId) {
+
+    void getUserProfile(userId).then(profile => {
+
+      if (
+        token !== feedRenderToken ||
+        !card.isConnected
+      ) {
+        return;
+      }
+
+      const name =
+        profile?.full_name ||
+        profile?.name ||
+        profile?.display_name ||
+        "BIGULA Creator";
+
+      const photo = getR2MediaUrl(
+        profile?.avatar_url ||
+        profile?.photo_url ||
+        profile?.profile_photo ||
+        profile?.avatar ||
+        "",
+        "image"
+      );
+
+      video.share_creator_name = name;
+
+      const nameButton = card.querySelector(
+        ".creator-profile-link"
+      );
+
+      const avatarBox = card.querySelector(
+        ".creator-avatar"
+      );
+
+      if (nameButton) {
+        nameButton.textContent = name;
+      }
+
+      if (avatarBox) {
+        avatarBox.innerHTML = photo
+          ? `<img src="${esc(photo)}" alt="">`
+          : esc(name.charAt(0).toUpperCase());
+      }
+
+    }).catch(error => {
+
+      console.warn(
+        "Creator profile could not be loaded:",
+        error?.message || error
+      );
+
+    });
+
+  }
+
+  const videoEl = card.querySelector(".video");
+
+  videoEl.addEventListener(
+    "click",
+    () => handleVideoTap(card, videoEl, video)
   );
 
-  const creatorLink = 
-  card.querySelector(
+  // Count a view after meaningful playback while visible.
+  videoEl.addEventListener("timeupdate", () => {
+
+    if (
+      card.dataset.inView === "true" &&
+      Number.isFinite(videoEl.duration) &&
+      videoEl.duration > 0
+    ) {
+
+      const playbackRatio =
+        videoEl.currentTime / videoEl.duration;
+
+      if (playbackRatio >= 0.5) {
+        recordViewOnce(video.id, card);
+      }
+
+      if (playbackRatio >= 0.8) {
+        markVideoWatched(video.id);
+      }
+
+    }
+
+  });
+
+  const creatorLink = card.querySelector(
     ".creator-profile-link"
   );
 
-  if(creatorLink){
-    creatorLink.addEventListener(
-      "click",
-      event => {
-        event.stopPropagation();
+  if (creatorLink) {
 
-        if(!userId)
-          return;
+    creatorLink.addEventListener("click", event => {
 
-        location.href =
-          "creator_profile.html?id=" +
-          encodeURIComponent(userId);
-      }
-    );
+      event.stopPropagation();
+
+      if (!userId) return;
+
+      location.href =
+        "creator_profile.html?id=" +
+        encodeURIComponent(userId);
+
+    });
+
   }
 
   card.addEventListener(
     "touchstart",
     event => {
-      if(event.touches.length !== 1)
-        return;
+
+      if (event.touches.length !== 1) return;
 
       const target = event.target;
-      if(
+
+      if (
         target.closest("button") ||
-        target.closest("a")
-      )
+        target.closest("a") ||
+        target.closest("capacitor-admob-native")
+      ) {
         return;
+      }
 
       swipeStartX = event.touches[0].clientX;
       swipeStartY = event.touches[0].clientY;
+
     },
-    {passive:true}
+    { passive: true }
   );
 
   card.addEventListener(
     "touchend",
     event => {
-      if(!swipeStartX)
-        return;
+
+      if (!swipeStartX) return;
 
       const endX = event.changedTouches[0].clientX;
       const endY = event.changedTouches[0].clientY;
@@ -2797,10 +3175,11 @@ async function addVideoCard(
       swipeStartX = 0;
       swipeStartY = 0;
 
-      if(
+      if (
         deltaX < -70 &&
         Math.abs(deltaX) > Math.abs(deltaY) * 1.25
-      ){
+      ) {
+
         event.preventDefault();
 
         const code =
@@ -2815,177 +3194,125 @@ async function addVideoCard(
             encodeURIComponent(video.id);
 
         location.href = targetUrl;
+
       }
+
     },
-    {passive:false}
-  ); 
+    { passive: false }
+  );
 
-  /* 
-    IMPORTANT: 
-    Do not loop the video. 
-    When it completely finishes, 
-    move to the next full 100dvh card. 
-  */ 
+  /*
+    Do not loop the video.
+    When playback finishes, move to the next card.
+  */
 
-  videoEl.addEventListener( 
-    "ended", 
-    () => { 
+  videoEl.addEventListener("ended", () => {
 
-      const nextCard = 
-      card.nextElementSibling; 
+    markVideoWatched(video.id);
 
-      if( 
-        !nextCard || 
-        !nextCard.classList.contains( 
-          "feed-card" 
-        ) 
-      ) 
-        return; 
+    const nextCard = card.nextElementSibling;
 
-      /* 
-        Scroll the feed itself to the exact 
-        top position of the next card. 
-      */ 
+    if (
+      !nextCard ||
+      !nextCard.classList.contains("feed-card")
+    ) {
+      return;
+    }
 
-      feed.scrollTo({ 
+    feed.scrollTo({
+      top: nextCard.offsetTop,
+      behavior: "smooth"
+    });
 
-        top: 
-          nextCard.offsetTop, 
+    // Stop every other video.
+    document
+      .querySelectorAll(".feed-card .video")
+      .forEach(other => {
 
-        behavior: 
-          "smooth" 
+        if (
+          other !== nextCard.querySelector(".video")
+        ) {
+          other.pause();
+        }
 
-      }); 
+      });
 
-      /* 
-        Stop every other video. 
-      */ 
+    const nextVideo = nextCard.querySelector(".video");
 
-      document 
-        .querySelectorAll( 
-          ".feed-card .video" 
-        ) 
-        .forEach( 
-          other => { 
+    if (nextVideo) {
 
-            if( 
-              other !== 
-              nextCard.querySelector( 
-                ".video" 
-              ) 
-            ){ 
+      activeVideo = nextVideo;
+      activeVideoId = nextCard.dataset.videoId;
 
-              other.pause(); 
+      nextVideo.muted = false;
+      nextVideo.volume = 1;
 
-            } 
+      nextVideo.play().catch(() => {});
 
-          } 
-        ); 
+    }
 
-      const nextVideo = 
-      nextCard.querySelector( 
-        ".video" 
-      ); 
+  });
 
-      if(nextVideo){ 
-
-        activeVideo = 
-        nextVideo; 
-
-        activeVideoId = 
-        nextCard.dataset.videoId; 
-
-        nextVideo.muted = false;
-        nextVideo.volume = 1;
-
-        nextVideo 
-          .play() 
-          .catch( 
-            () => {} 
-          ); 
-
-      } 
-
-    } 
-  ); 
-
-  card.querySelector( 
-    ".like-button" 
-  ).addEventListener( 
-    "click", 
-    event => { 
-
-      event.stopPropagation(); 
-
-      toggleLike( 
-        video.id, 
-        card 
-      ); 
-
-    } 
-  ); 
-
-  card.querySelector( 
-    ".comment-button" 
-  ).addEventListener( 
-    "click", 
-    event => { 
-
-      event.stopPropagation(); 
-
-      openComments( 
-        video.id 
-      ); 
-
-    } 
-  ); 
-
-  card.querySelector( 
-    ".share-button" 
-  ).addEventListener( 
-    "click", 
-    event => { 
-
-      event.stopPropagation(); 
-
-      shareVideo( 
-        video 
-      ); 
-
-    } 
-  ); 
-
-  card.querySelector(
-    ".view-button"
-  ).addEventListener(
+  card.querySelector(".like-button").addEventListener(
     "click",
     event => {
+
       event.stopPropagation();
+
+      toggleLike(video.id, card);
+
     }
   );
 
-  card.querySelector( 
-    ".follow-btn" 
-  ).addEventListener( 
-    "click", 
-    event => { 
+  card.querySelector(".comment-button").addEventListener(
+    "click",
+    event => {
 
-      event.stopPropagation(); 
+      event.stopPropagation();
 
-      toggleFollow( 
-        userId, 
-        event.currentTarget 
-      ); 
+      openComments(video.id);
 
-    } 
-  ); 
+    }
+  );
 
-  await loadCardStats( 
-    video.id, 
-    card 
-  ); 
+  card.querySelector(".share-button").addEventListener(
+    "click",
+    event => {
 
-} 
+      event.stopPropagation();
+
+      shareVideo(video);
+
+    }
+  );
+
+  card.querySelector(".view-button").addEventListener(
+    "click",
+    event => {
+
+      event.stopPropagation();
+
+    }
+  );
+
+  card.querySelector(".follow-btn").addEventListener(
+    "click",
+    event => {
+
+      event.stopPropagation();
+
+      toggleFollow(
+        userId,
+        event.currentTarget
+      );
+
+    }
+  );
+
+  await loadCardStats(video.id, card);
+
+}
+
 
 
 
@@ -3133,9 +3460,43 @@ async function loadCardStats(
 
 
 
-/* ========================================================= 
-   VIDEO TAP 
-\\========================================================= */ 
+/* =========================================================
+   AUTOPLAY WITH SOUND-FIRST BROWSER-POLICY FALLBACK
+========================================================= */
+
+// BIGULA always attempts audible autoplay first. Some browsers/WebViews block
+// audible autoplay until a user gesture; only in that case do we start muted.
+function playVideoSoundFirst(videoEl){
+  if(!videoEl) return;
+
+  videoEl.playsInline = true;
+  videoEl.muted = false;
+  videoEl.volume = 1;
+
+  let playAttempt;
+  try {
+    playAttempt = videoEl.play();
+  } catch (error) {
+    playAttempt = Promise.reject(error);
+  }
+
+  if (playAttempt && typeof playAttempt.catch === "function") {
+    playAttempt.catch(async () => {
+      if (!videoEl.isConnected) return;
+      videoEl.muted = true;
+      videoEl.dataset.autoplayMuted = "true";
+      try {
+        await videoEl.play();
+      } catch (fallbackError) {
+        console.warn("Video autoplay was blocked:", fallbackError?.message || fallbackError);
+      }
+    });
+  }
+}
+
+/* =========================================================
+   VIDEO TAP
+\\========================================================= */
 
 function handleVideoTap( 
   card, 
@@ -3175,16 +3536,24 @@ function handleVideoTap(
 
   } 
 
+  if (!videoEl.paused && videoEl.muted && videoEl.dataset.autoplayMuted === "true") {
+    // The first tap is a user gesture: enable sound without stopping playback.
+    videoEl.muted = false;
+    videoEl.volume = 1;
+    delete videoEl.dataset.autoplayMuted;
+    return;
+  }
+
   if(videoEl.paused){
 
     videoEl.muted = false;
     videoEl.volume = 1;
 
-    videoEl 
-      .play() 
-      .catch( 
-        () => {} 
-      ); 
+    videoEl
+      .play()
+      .catch(() => {
+        // Keep playback responsive if the browser still requires another gesture.
+      });
 
     const indicator = 
     card.querySelector( 
@@ -3269,10 +3638,13 @@ function setupObserver(){
           if(!video) 
             return; 
 
-          if( 
-            entry.isIntersecting && 
-            entry.intersectionRatio >= .75 
-          ){ 
+          const cardIsInView =
+            entry.isIntersecting &&
+            entry.intersectionRatio >= .75;
+
+          entry.target.dataset.inView = cardIsInView ? "true" : "false";
+
+          if(cardIsInView){ 
 
             activeVideo = 
             video; 
@@ -3298,18 +3670,7 @@ function setupObserver(){
                 } 
               ); 
 
-            video.muted = false;
-            video.volume = 1;
-
-            video 
-              .play() 
-              .catch( 
-                () => {} 
-              ); 
-
-            recordViewOnce( 
-              entry.target.dataset.videoId 
-            ); 
+            playVideoSoundFirst(video);
 
           }else{ 
 
@@ -3351,51 +3712,49 @@ function setupObserver(){
    VIEW TRACKING 
 \\========================================================= */ 
 
-const viewedVideos = 
-new Set(); 
+const viewedVideos = new Set();
+const pendingViewedVideos = new Set();
 
-async function recordViewOnce( 
-  videoId 
-){ 
+async function recordViewOnce(videoId, card = null){
 
-  if(!currentUser) 
-    return; 
+  if(!currentUser || !videoId)
+    return;
 
-  if( 
-    viewedVideos.has( 
-      videoId 
-    ) 
-  ) 
-    return; 
+  if(viewedVideos.has(videoId) || pendingViewedVideos.has(videoId))
+    return;
 
-  viewedVideos.add( 
-    videoId 
-  ); 
+  pendingViewedVideos.add(videoId);
 
-  const { 
-    error 
-  } = 
-  await supabase 
-    .from("views") 
-    .insert({ 
+  try {
+    const { error } = await supabase
+      .from("views")
+      .insert({
+        video_id: videoId,
+        user_id: currentUser.id
+      });
 
-      video_id: 
-        videoId, 
+    if(error){
+      console.warn("View record:", error.message);
+      return;
+    }
 
-      user_id: 
-        currentUser.id 
+    viewedVideos.add(videoId);
 
-    }); 
+    // Refresh the visible count only after the database insert succeeds.
+    const { count, error: countError } = await supabase
+      .from("views")
+      .select("id", { count: "exact", head: true })
+      .eq("video_id", videoId);
 
-  if(error){ 
-
-    console.warn( 
-      "View record:", 
-      error.message 
-    ); 
-
-  } 
-
+    if(!countError && card?.isConnected){
+      const viewEl = card.querySelector(".view-count");
+      if(viewEl) viewEl.textContent = formatCount(count || 0);
+    }
+  } catch(error) {
+    console.warn("View record:", error?.message || error);
+  } finally {
+    pendingViewedVideos.delete(videoId);
+  }
 } 
 
 
@@ -3996,12 +4355,8 @@ function renderComment(
   profile.display_name || 
   "BIGULA User"; 
 
-  const avatar = 
-  profile.avatar_url || 
-  profile.photo_url || 
-  profile.profile_photo || 
-  profile.avatar || 
-  ""; 
+  const avatar = getR2MediaUrl(profile.avatar_url || profile.photo_url ||
+  profile.profile_photo || profile.avatar || "", "image"); 
 
   const isCreator = 
   userId && 
@@ -4204,12 +4559,8 @@ function renderReply(
   profile.display_name || 
   "BIGULA User"; 
 
-  const avatar = 
-  profile.avatar_url || 
-  profile.photo_url || 
-  profile.profile_photo || 
-  profile.avatar || 
-  ""; 
+  const avatar = getR2MediaUrl(profile.avatar_url || profile.photo_url ||
+  profile.profile_photo || profile.avatar || "", "image"); 
 
   const likeCount = 
   Number( 
@@ -5073,8 +5424,66 @@ document.getElementById("shareCopy").addEventListener("click",async()=>{
    STATUSES 
 \\========================================================= */ 
 
+function stopStatusObserver(){
+  if (statusObserver) {
+    statusObserver.disconnect();
+    statusObserver = null;
+  }
+  feed.querySelectorAll(".status-card video").forEach(video => video.pause());
+}
+
+function setupStatusObserver(token = feedRenderToken){
+  stopStatusObserver();
+  if (token !== feedRenderToken || currentTab !== "status") return;
+
+  const statusVideos = feed.querySelectorAll(".status-card video");
+  if (!statusVideos.length) return;
+
+  statusObserver = new IntersectionObserver(entries => {
+    if (token !== feedRenderToken || currentTab !== "status") return;
+
+    entries.forEach(entry => {
+      const video = entry.target;
+      if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+        // Keep only the currently visible status video playing.
+        feed.querySelectorAll(".status-card video").forEach(other => {
+          if (other !== video) other.pause();
+        });
+        if (video.paused) playVideoSoundFirst(video);
+      } else {
+        video.pause();
+      }
+    });
+  }, {
+    root: feed,
+    threshold: [0, 0.65, 1]
+  });
+
+  statusVideos.forEach(video => statusObserver.observe(video));
+}
+
+function hideStatusPostButton(){
+  document.getElementById("statusPostButton")?.remove();
+}
+
+function showStatusPostButton(){
+  hideStatusPostButton();
+  const button = document.createElement("button");
+  button.type = "button";
+  button.id = "statusPostButton";
+  button.className = "status-post-button";
+  button.innerHTML = `<span aria-hidden="true">＋</span> Post Status`;
+  button.addEventListener("click", () => {
+    location.href = "my_status.html";
+  });
+  document.body.appendChild(button);
+}
+
 async function loadStatuses(token = feedRenderToken){
   if (token !== feedRenderToken || currentTab !== "status") return;
+
+  stopStatusObserver();
+  showStatusPostButton();
 
   if (!currentUser?.id) {
     feed.innerHTML = `
@@ -5127,15 +5536,15 @@ async function loadStatuses(token = feedRenderToken){
       (creatorId === currentUser.id ? "You" : "BIGULA Creator");
     const avatar = profile?.avatar_url || profile?.photo_url ||
       profile?.profile_photo || profile?.avatar || "";
-    const mediaUrl = status.media_url || "";
     const mediaType = String(status.media_type || "text").toLowerCase();
+    const mediaUrl = getR2MediaUrl(status.media_url || "", mediaType);
     const caption = status.content || "";
     const card = document.createElement("article");
     card.className = "status-card";
 
     if (mediaUrl && mediaType === "video") {
       card.innerHTML = `
-        <video playsinline controls preload="metadata" src="${esc(mediaUrl)}"></video>
+        <video playsinline controls autoplay preload="auto" src="${esc(mediaUrl)}"></video>
         <div class="video-shade"></div>
         <div class="status-overlay">
           ${caption ? `<div class="status-caption">${esc(caption)}</div>` : ""}
@@ -5169,9 +5578,12 @@ async function loadStatuses(token = feedRenderToken){
 
     feed.appendChild(card);
   }
+
+  // Automatically play the visible video status and pause statuses off-screen.
+  setupStatusObserver(token);
 }
 
-/* ========================================================= 
+/* =========================================================
    TABS 
 \\========================================================= */ 
 
@@ -5608,25 +6020,38 @@ supabase.auth.onAuthStateChange(
    START 
 \\========================================================= */ 
 
-async function init(){ 
 
-  currentUser = 
-  await getCurrentUser(); 
+async function init() {
 
-  await setupComposer(); 
+  currentUser = await getCurrentUser();
 
-  if(currentUser){ 
+  // Initialize native ads before rendering the video feed.
+  // If AdMob fails, BIGULA videos must still load normally.
+  try {
+    await initializeBigulaNativeAds();
+  } catch (error) {
+    console.warn(
+      "BIGULA AdMob initialization skipped:",
+      error?.message || error
+    );
+  }
 
-    await loadNotificationBadge();
+  // Composer setup should not delay the video feed.
+  void setupComposer();
+
+  // Notifications and push setup.
+  if (currentUser) {
+    void loadNotificationBadge();
     void setupBigulaPushNotifications();
+  }
 
-  } 
+  // Load videos after the native ad feed initialization attempt.
+  await loadVideos();
 
-  await loadVideos(); 
+}
 
-} 
+init();
 
-init(); 
 
 </script> 
 
