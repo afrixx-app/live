@@ -1959,7 +1959,7 @@ const BIGULA_ADS_ENABLED = true;
 const BIGULA_NATIVE_AD_UNIT_ID =
   "ca-app-pub-4698417644270050/9468890278";
 
-const BIGULA_NATIVE_FEED_ID = "bigula-home-feed";
+const BIGULA_NATIVE_FEED_ID = "bigula-app-native-feed";
 
 let bigulaNativeAdFeed = null;
 let bigulaNativeAdsReady = false;
@@ -2034,6 +2034,19 @@ async function initializeBigulaNativeAds() {
     );
 
     bigulaNativeAdsReady = true;
+
+    // Release the native feed when this page is left. All BIGULA pages share
+    // one feed ID so stale WebView sessions cannot exhaust the two-feed limit.
+    window.addEventListener("pagehide", () => {
+      const feed = bigulaNativeAdFeed;
+      bigulaNativeAdFeed = null;
+      bigulaNativeAdsReady = false;
+      if (feed) {
+        void feed.destroy().catch(error =>
+          console.warn("BIGULA Home native feed cleanup failed:", error?.message || error)
+        );
+      }
+    }, { once: true });
 
     console.log("BIGULA native ad feed initialized with production ad unit.");
 
