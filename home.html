@@ -1974,7 +1974,7 @@ async function initializeBigulaNativeAds() {
 
       // Medium supports video creatives; Small can fail when Google
       // returns a video ad and does not automatically retry.
-      template: NativeAdTemplate.Medium,
+      template: NativeAdTemplate.Small,
 
       isTesting: true,
 
@@ -3013,22 +3013,22 @@ async function addVideoCard(
         "bigula-video-" + String(video.id)
       );
 
-      // Medium native ads need enough room for the full creative.
-      // Keep the slot inside the left-side video information column.
-      adSlot.style.display = "block";
-      adSlot.style.width = "100%";
-      adSlot.style.maxWidth = "240px";
-      adSlot.style.height = "300px";
-      adSlot.style.minWidth = "144px";
-      adSlot.style.minHeight = "300px";
-      adSlot.style.marginTop = "10px";
-      adSlot.style.borderRadius = "12px";
-      adSlot.style.overflow = "hidden";
-      adSlot.style.backgroundColor = "#151515";
-
+      // Compact native ad: fixed at the top-right, away from captions.
       adSlot.classList.add("bigula-native-ad-slot");
+      adSlot.style.display = "block";
+      adSlot.style.position = "absolute";
+      adSlot.style.top = "12px";
+      adSlot.style.right = "12px";
+      adSlot.style.width = "120px";
+      adSlot.style.height = "120px";
+      adSlot.style.minWidth = "120px";
+      adSlot.style.minHeight = "120px";
+      adSlot.style.zIndex = "12";
+      adSlot.style.borderRadius = "10px";
+      adSlot.style.overflow = "hidden";
+      adSlot.style.backgroundColor = "transparent";
 
-      videoInfo.appendChild(adSlot);
+      card.appendChild(adSlot);
 
     }
 
@@ -5530,7 +5530,7 @@ async function loadStatuses(token = feedRenderToken){
   feed.innerHTML = "";
   visibleVideos = [];
 
-  for (const status of activeStatuses) {
+  for (const [statusIndex, status] of activeStatuses.entries()) {
     if (token !== feedRenderToken || currentTab !== "status") return;
 
     const creatorId = status.user_id;
@@ -5583,6 +5583,34 @@ async function loadStatuses(token = feedRenderToken){
     }
 
     feed.appendChild(card);
+
+    // Keep status ads at the top-right, clear of status captions.
+    if (
+      (statusIndex + 1) % 5 === 0 &&
+      BIGULA_ADS_ENABLED &&
+      bigulaNativeAdsReady &&
+      bigulaNativeAdFeed
+    ) {
+      const adSlot = document.createElement("capacitor-admob-native");
+      adSlot.setAttribute("feed-id", BIGULA_NATIVE_FEED_ID);
+      adSlot.setAttribute("slot-key", "bigula-status-" + String(status.id));
+      adSlot.className = "bigula-native-ad-slot";
+      Object.assign(adSlot.style, {
+        display: "block",
+        position: "absolute",
+        top: "12px",
+        right: "12px",
+        width: "120px",
+        height: "120px",
+        minWidth: "120px",
+        minHeight: "120px",
+        zIndex: "12",
+        borderRadius: "10px",
+        overflow: "hidden",
+        backgroundColor: "transparent"
+      });
+      card.appendChild(adSlot);
+    }
   }
 
   // Automatically play the visible video status and pause statuses off-screen.
