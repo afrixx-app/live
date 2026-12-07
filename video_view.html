@@ -50,6 +50,17 @@ async function initVideoPageAds(){
     return true;
   }catch(error){videoPageAdFeed=null;console.warn("BIGULA video-view ads unavailable",error?.message||error);return false;}
 }
+
+window.addEventListener("pagehide", () => {
+  const feed = videoPageAdFeed;
+  videoPageAdFeed = null;
+  if (feed) {
+    void feed.destroy().catch(error => {
+      console.warn("BIGULA video-view native ad feed cleanup failed:", error?.message || error);
+    });
+  }
+});
+
 function appendVideoPageAd(){
   if(!videoPageAdFeed) return;
   const slot=document.createElement("capacitor-admob-native");
