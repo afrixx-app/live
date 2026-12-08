@@ -1654,6 +1654,48 @@ html,body,#app{background:#081522;color:#f5f2e9}
  .action-icon{width:32px;height:32px}
 }
 
+
+/* BIGULA immersive video feed — the video is the background for overlays. */
+#feed{background:#000}
+.feed-card{position:relative;display:block;width:100%;height:100%;min-height:100%;margin:0;overflow:hidden;border:0;border-radius:0;background:#000;box-shadow:none;scroll-snap-align:start;scroll-snap-stop:always}
+.feed-card .video{position:absolute;inset:0;display:block;width:100%;height:100%;min-height:100%;max-height:none;object-fit:cover;border-radius:0;background:#000}
+.feed-card .video-shade{display:block;position:absolute;left:0;right:0;bottom:0;height:58%;z-index:2;pointer-events:none;background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.12) 28%,rgba(0,0,0,.76) 100%)}
+.feed-card .video-loading,.feed-card .pause-indicator,.feed-card .double-heart{z-index:4}
+.feed-card .video-info{position:absolute;left:15px;right:84px;bottom:16px;z-index:6;order:initial;width:auto;max-width:none;padding:18px 0 8px;background:linear-gradient(0deg,rgba(0,0,0,.50),transparent);border:0}
+.feed-card .creator-line{gap:9px;margin-bottom:8px}
+.feed-card .creator-avatar{width:36px;height:36px;border-radius:50%;border:1px solid rgba(241,217,158,.72);background:rgba(0,0,0,.30)}
+.feed-card .creator-profile-link{color:#f1d99e;text-shadow:0 2px 8px rgba(0,0,0,.9)}
+.feed-card .creator-name,.feed-card .video-title,.feed-card .video-description{text-shadow:0 2px 7px rgba(0,0,0,.95)}
+.feed-card .video-title{color:#fff;font-size:15px;line-height:1.35}
+.feed-card .video-description{color:#f0f0f0;font-size:12px;max-height:2.7em}
+.feed-card .follow-btn{margin-left:5px;padding:5px 10px;border:1px solid rgba(241,217,158,.85);border-radius:999px;color:#f1d99e;background:rgba(0,0,0,.25)}
+.feed-card .actions{position:absolute;top:auto;right:10px;bottom:18px;left:auto;transform:none;z-index:8;order:initial;width:58px;min-height:0;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:13px;background:transparent;border:0}
+.feed-card .action{min-width:48px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#fff;text-shadow:0 2px 8px #000;touch-action:manipulation}
+.feed-card .action-icon{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;border-radius:0;background:transparent;box-shadow:none;color:#fff;font-size:27px;text-shadow:0 2px 9px #000}
+.feed-card .action:hover .action-icon{transform:scale(1.06);background:transparent}
+.feed-card .action-count{color:#fff;font-size:11px;text-shadow:0 2px 8px #000}
+.feed-card .like-button .action-icon,.feed-card .like-button.liked .action-icon{border:0;border-radius:0;background:transparent;box-shadow:none;color:#fff}
+.feed-card .like-button.liked .like-mark{color:#ff7894}
+.feed-card .bigula-feed-ad{position:absolute;left:0;right:0;bottom:0;z-index:9;order:initial;flex:none;width:100%;height:130px;min-height:130px;padding:5px 14px;display:flex;align-items:center;justify-content:center;gap:14px;background:rgba(5,15,25,.94);border-top:1px solid rgba(213,174,99,.28);border-bottom:0;backdrop-filter:blur(8px)}
+.feed-card .bigula-feed-ad-label{width:78px;color:#e2c47e;font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase}
+.feed-card .bigula-feed-ad capacitor-admob-native{display:block;flex:0 0 120px;width:120px;height:120px;min-width:120px;min-height:120px;border-radius:12px;overflow:hidden}
+.feed-card.has-native-ad .video-info{bottom:140px}
+.feed-card.has-native-ad .actions{bottom:140px}
+.status-card.has-status-ad .status-overlay{bottom:140px}
+.status-card .status-ad-slot-row{position:absolute;left:0;right:0;bottom:0;z-index:5;min-height:130px;height:130px;display:flex;align-items:center;justify-content:center;gap:14px;padding:5px 14px;background:rgba(5,15,25,.94);border-top:1px solid rgba(213,174,99,.28);backdrop-filter:blur(8px)}
+.status-card .status-ad-label{color:#e2c47e;font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase}
+.status-card .status-ad-slot-row capacitor-admob-native{display:block;flex:0 0 120px;width:120px;height:120px;min-width:120px;min-height:120px;border-radius:12px;overflow:hidden}
+.status-ad-placeholder{width:120px;height:120px;display:grid;place-items:center;border:1px dashed rgba(226,196,126,.45);border-radius:12px;color:#c4b17e;font-size:11px;background:rgba(255,255,255,.035)}
+@media(max-width:600px){
+ .feed-card .video-info{left:11px;right:75px;bottom:12px}
+ .feed-card .actions{right:6px;bottom:14px;gap:10px}
+ .feed-card .action-icon{width:40px;height:40px;font-size:25px}
+ .feed-card.has-native-ad .video-info{bottom:136px}
+ .feed-card.has-native-ad .actions{bottom:136px}
+ .feed-card .bigula-feed-ad,.status-card .status-ad-slot-row{height:126px;min-height:126px;padding:3px 8px;gap:8px}
+ .feed-card .bigula-feed-ad capacitor-admob-native,.status-card .status-ad-slot-row capacitor-admob-native{width:120px;height:120px;min-width:120px;min-height:120px}
+ .status-card.has-status-ad .status-overlay{bottom:136px}
+}
 </style>
 </head>
 
@@ -2749,14 +2791,62 @@ function getVideoRankingScore(video){
   return 3;
 }
 
-function sortFeedVideos(list){
-  const tabComparator = (a, b) => {
-    if (currentTab === "viral") {
-      return Number(b.views_count || b.views || 0) -
-             Number(a.views_count || a.views || 0);
+let viralViewCounts = new Map();
+
+async function loadViralViewCounts(){
+  const counts = new Map();
+  const pageSize = 1000;
+  let offset = 0;
+
+  try {
+    // Use the views table as BIGULA's recorded-view source of truth.
+    // Fetch in pages so the default Supabase row cap cannot truncate ranking.
+    while (true) {
+      const { data, error } = await supabase
+        .from("views")
+        .select("video_id")
+        .range(offset, offset + pageSize - 1);
+
+      if (error) throw error;
+
+      const rows = data || [];
+      rows.forEach(row => {
+        if (!row.video_id) return;
+        const id = String(row.video_id);
+        counts.set(id, (counts.get(id) || 0) + 1);
+      });
+
+      if (rows.length < pageSize) break;
+      offset += pageSize;
     }
-    return new Date(b.created_at || 0) - new Date(a.created_at || 0);
-  };
+
+    viralViewCounts = counts;
+    console.log("BIGULA Viral ranking loaded from views table:", counts.size, "videos");
+    return true;
+  } catch (error) {
+    console.warn("Could not load BIGULA Viral counts from views table; using videos.views_count fallback:", error?.message || error);
+    viralViewCounts = new Map();
+    return false;
+  }
+}
+
+function getViralViewCount(video){
+  const id = String(video?.id ?? "");
+  if (viralViewCounts.has(id)) return viralViewCounts.get(id);
+  return Number(video?.views_count || video?.views || 0);
+}
+
+function sortFeedVideos(list){
+  // Viral is a popularity feed, not a personalised recommendation feed.
+  if (currentTab === "viral") {
+    return list.sort((a, b) =>
+      getViralViewCount(b) - getViralViewCount(a) ||
+      new Date(b.created_at || 0) - new Date(a.created_at || 0)
+    );
+  }
+
+  const tabComparator = (a, b) =>
+    new Date(b.created_at || 0) - new Date(a.created_at || 0);
 
   return list.sort((a, b) => {
     const priorityDifference = getVideoRankingScore(a) - getVideoRankingScore(b);
@@ -2853,17 +2943,23 @@ async function prepareFeed(){
     });
   }
 
-  // Latest must be strictly ordered by the upload timestamp, not recommendation rank.
-  if (currentTab === "latest") {
+  // Viral uses recorded rows from the views table and bypasses personal ranking.
+  if (currentTab === "viral") {
+    await loadViralViewCounts();
+    if (token !== feedRenderToken || tabAtStart !== currentTab) return;
+    list = sortFeedVideos(list);
+  } else if (currentTab === "latest") {
     list.sort((a,b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
   } else {
     list = sortFeedVideos(list);
   }
-  // Keep watched videos out of the feed while any unwatched videos remain.
-  // If every available result has been watched, allow the catalogue to repeat.
-  loadWatchedVideoIds();
-  const unwatchedList = list.filter(video => !watchedVideoIds.has(String(video.id)));
-  if (unwatchedList.length) list = unwatchedList;
+
+  // Watched-history filtering applies to recommendation feeds, not Viral.
+  if (currentTab !== "viral") {
+    loadWatchedVideoIds();
+    const unwatchedList = list.filter(video => !watchedVideoIds.has(String(video.id)));
+    if (unwatchedList.length) list = unwatchedList;
+  }
 
   visibleVideos = list;
   await renderFeed(list, token);
@@ -3108,8 +3204,9 @@ async function addVideoCard(
     const actions = card.querySelector(".actions");
 
     if (actions) {
-      // The native ad has its own fixed-height row and cannot push controls
-      // outside the visible card.
+      // The sponsored slot sits at the very bottom of every third video card.
+      // The action rail and creator details are positioned above this slot.
+      card.classList.add("has-native-ad");
       const adRow = document.createElement("div");
       adRow.className = "bigula-feed-ad";
 
@@ -3124,7 +3221,7 @@ async function addVideoCard(
 
       adRow.appendChild(adLabel);
       adRow.appendChild(adSlot);
-      card.insertBefore(adRow, actions);
+      card.appendChild(adRow);
     }
 
   }
@@ -4450,11 +4547,11 @@ function renderComment(
     userId 
   ) || {}; 
 
-  const name = 
-  comment.display_name || 
-  profile.full_name || 
-  profile.name || 
-  profile.display_name || 
+  const name =
+  profile.full_name ||
+  profile.name ||
+  profile.display_name ||
+  comment.display_name ||
   "BIGULA User"; 
 
   const avatar = getR2MediaUrl(profile.avatar_url || profile.photo_url ||
@@ -5679,32 +5776,40 @@ async function loadStatuses(token = feedRenderToken){
         </div>`;
     }
 
-    feed.appendChild(card);
+    // Reserve a clearly labelled ad area at the bottom of every status preview.
+    if (BIGULA_ADS_ENABLED) {
+      card.classList.add("has-status-ad");
+      const statusAdRow = document.createElement("div");
+      statusAdRow.className = "status-ad-slot-row";
 
-    // Insert a clearly labelled native ad after every five status updates.
-    if (
-      (statusIndex + 1) % 5 === 0 &&
-      BIGULA_ADS_ENABLED &&
-      bigulaNativeAdsReady &&
-      bigulaNativeAdFeed
-    ) {
-      const adCard = document.createElement("article");
-      adCard.className = "status-ad-card";
-      adCard.innerHTML = '<div class="status-ad-label">Sponsored</div>';
+      const statusAdLabel = document.createElement("div");
+      statusAdLabel.className = "status-ad-label";
+      statusAdLabel.textContent = "Sponsored";
+      statusAdRow.appendChild(statusAdLabel);
 
-      const adSlot = document.createElement("capacitor-admob-native");
-      adSlot.setAttribute("feed-id", BIGULA_NATIVE_FEED_ID);
-      adSlot.setAttribute("slot-key", "bigula-status-" + String(status.id));
-      adSlot.style.display = "block";
-      adSlot.style.width = "120px";
-      adSlot.style.height = "120px";
-      adSlot.style.minWidth = "120px";
-      adSlot.style.minHeight = "120px";
-      adSlot.style.borderRadius = "12px";
-      adSlot.style.overflow = "hidden";
-      adCard.appendChild(adSlot);
-      feed.appendChild(adCard);
+      if (bigulaNativeAdsReady && bigulaNativeAdFeed) {
+        const adSlot = document.createElement("capacitor-admob-native");
+        adSlot.setAttribute("feed-id", BIGULA_NATIVE_FEED_ID);
+        adSlot.setAttribute("slot-key", "bigula-status-" + String(status.id));
+        adSlot.style.display = "block";
+        adSlot.style.width = "120px";
+        adSlot.style.height = "120px";
+        adSlot.style.minWidth = "120px";
+        adSlot.style.minHeight = "120px";
+        adSlot.style.borderRadius = "12px";
+        adSlot.style.overflow = "hidden";
+        statusAdRow.appendChild(adSlot);
+      } else {
+        const reservedSpace = document.createElement("div");
+        reservedSpace.className = "status-ad-placeholder";
+        reservedSpace.textContent = "Ad space";
+        statusAdRow.appendChild(reservedSpace);
+      }
+
+      card.appendChild(statusAdRow);
     }
+
+    feed.appendChild(card);
   }
 
   // Automatically play the visible video status and pause statuses off-screen.
