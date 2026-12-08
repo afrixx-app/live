@@ -1696,6 +1696,141 @@ html,body,#app{background:#081522;color:#f5f2e9}
  .feed-card .bigula-feed-ad capacitor-admob-native,.status-card .status-ad-slot-row capacitor-admob-native{width:120px;height:120px;min-width:120px;min-height:120px}
  .status-card.has-status-ad .status-overlay{bottom:136px}
 }
+
+/* BIGULA first-party sponsored feed cards */
+.bigula-sponsored-card{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:0;
+  padding:clamp(16px,4vw,30px);
+  background:radial-gradient(ellipse at 50% 0%,rgba(218,177,91,.20),transparent 52%),linear-gradient(160deg,#10283d 0%,#081522 65%,#050d16 100%);
+  color:#fff;
+}
+.bigula-sponsored-card::before{
+  content:"";
+  position:absolute;
+  inset:12px;
+  border:1px solid rgba(226,196,126,.20);
+  border-radius:20px;
+  pointer-events:none;
+}
+.bigula-sponsored-topline{
+  position:absolute;
+  top:clamp(24px,5vh,48px);
+  left:clamp(22px,5vw,48px);
+  right:clamp(22px,5vw,48px);
+  z-index:4;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.bigula-sponsored-label{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:7px 11px;
+  border:1px solid rgba(241,217,158,.48);
+  border-radius:999px;
+  background:rgba(4,13,22,.78);
+  color:#f1d99e;
+  font-size:11px;
+  font-weight:900;
+  letter-spacing:1px;
+  text-transform:uppercase;
+}
+.bigula-sponsored-badge{
+  padding:6px 10px;
+  border-radius:8px;
+  background:#f1d99e;
+  color:#172332;
+  font-size:10px;
+  font-weight:950;
+  letter-spacing:.8px;
+}
+.bigula-sponsored-media-wrap{
+  position:relative;
+  z-index:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:min(100%,760px);
+  height:min(65%,680px);
+  min-height:180px;
+  overflow:hidden;
+  border:1px solid rgba(226,196,126,.25);
+  border-radius:20px;
+  background:#050d16;
+  box-shadow:0 18px 50px rgba(0,0,0,.38);
+}
+.bigula-sponsored-media{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  background:#050d16;
+}
+.bigula-sponsored-content{
+  position:relative;
+  z-index:2;
+  width:min(100%,760px);
+  padding:20px 5px 6px;
+  text-align:left;
+}
+.bigula-sponsored-advertiser{
+  margin-bottom:7px;
+  color:#e2c47e;
+  font-size:11px;
+  font-weight:850;
+  letter-spacing:1px;
+  text-transform:uppercase;
+}
+.bigula-sponsored-title{
+  margin:0 0 8px;
+  color:#fff;
+  font-size:clamp(20px,4.5vw,29px);
+  line-height:1.2;
+  font-weight:900;
+}
+.bigula-sponsored-description{
+  max-width:680px;
+  color:#d0dbe4;
+  font-size:14px;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+.bigula-sponsored-cta{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:46px;
+  margin-top:17px;
+  padding:0 22px;
+  border:1px solid #f1d99e;
+  border-radius:999px;
+  background:linear-gradient(135deg,#f1d99e,#d3a84f);
+  color:#172332 !important;
+  font-size:13px;
+  font-weight:900;
+  text-decoration:none !important;
+  box-shadow:0 7px 22px rgba(211,168,79,.22);
+  touch-action:manipulation;
+}
+.bigula-sponsored-cta:active{transform:scale(.98)}
+.bigula-sponsored-cta:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:600px){
+  .bigula-sponsored-card{padding:15px}
+  .bigula-sponsored-card::before{inset:8px;border-radius:16px}
+  .bigula-sponsored-topline{top:25px;left:22px;right:22px}
+  .bigula-sponsored-media-wrap{height:min(59%,560px);min-height:150px;border-radius:15px}
+  .bigula-sponsored-content{padding:16px 5px 4px}
+  .bigula-sponsored-title{font-size:21px}
+  .bigula-sponsored-description{font-size:13px}
+  .bigula-sponsored-cta{min-height:44px;margin-top:13px}
+}
+
 </style>
 </head>
 
@@ -2259,6 +2394,8 @@ let visibleVideos = [];
 
 let observer = null;
 let statusObserver = null;
+let sponsoredAdObserver = null;
+let sponsoredAdvertisements = [];
 
 let activeVideo = null; 
 
@@ -2963,7 +3100,178 @@ async function prepareFeed(){
   }
 
   visibleVideos = list;
+  await loadSponsoredAdvertisements(token);
+  if (token !== feedRenderToken || tabAtStart !== currentTab) return;
   await renderFeed(list, token);
+}
+
+
+/* =========================================================
+   BIGULA FIRST-PARTY SPONSORED FEED ADS
+========================================================= */
+
+const BIGULA_SPONSORED_AD_SELECT =
+  "id,advertiser_name,title,description,media_type,media_url,thumbnail_url,destination_url,cta_text,starts_at,ends_at,created_at";
+
+function getSafeSponsoredDestination(value){
+  try{
+    const url = new URL(String(value || "").trim());
+    if(url.protocol !== "https:" || url.username || url.password) return "";
+    return url.href;
+  }catch(_){
+    return "";
+  }
+}
+
+async function loadSponsoredAdvertisements(token = feedRenderToken){
+  const now = new Date().toISOString();
+
+  try{
+    const { data, error } = await supabase
+      .from("feed_advertisements")
+      .select(BIGULA_SPONSORED_AD_SELECT)
+      .eq("status","active")
+      .lte("starts_at",now)
+      .gt("ends_at",now)
+      .order("created_at",{ascending:false})
+      .limit(100);
+
+    if(token !== feedRenderToken) return [];
+
+    if(error) throw error;
+
+    sponsoredAdvertisements = (data || [])
+      .filter(ad => {
+        const mediaType = String(ad.media_type || "").toLowerCase();
+        const mediaUrl = getSafeSponsoredDestination(ad.media_url);
+        const destination = getSafeSponsoredDestination(ad.destination_url);
+        const starts = Date.parse(ad.starts_at || "");
+        const ends = Date.parse(ad.ends_at || "");
+        return (
+          ["video","image"].includes(mediaType) &&
+          !!mediaUrl &&
+          !!destination &&
+          Number.isFinite(starts) &&
+          Number.isFinite(ends) &&
+          starts <= Date.now() &&
+          ends > Date.now()
+        );
+      })
+      .sort((a,b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0));
+
+    console.log("BIGULA sponsored feed campaigns loaded:", sponsoredAdvertisements.length);
+    return sponsoredAdvertisements;
+  }catch(error){
+    sponsoredAdvertisements = [];
+    console.warn(
+      "BIGULA sponsored ads could not be loaded. Organic videos will continue normally:",
+      error?.message || error
+    );
+    return [];
+  }
+}
+
+function setupSponsoredAdObserver(token = feedRenderToken){
+  if(!("IntersectionObserver" in window)) return;
+
+  if(!sponsoredAdObserver){
+    sponsoredAdObserver = new IntersectionObserver(entries => {
+      if(token !== feedRenderToken) return;
+
+      entries.forEach(entry => {
+        const video = entry.target.querySelector(".bigula-sponsored-video");
+        if(!video) return;
+
+        if(entry.isIntersecting && entry.intersectionRatio >= 0.65){
+          feed.querySelectorAll(".bigula-sponsored-video").forEach(other => {
+            if(other !== video) other.pause();
+          });
+          if(video.paused){
+            video.play().catch(() => {
+              // The sponsored card remains usable if autoplay is blocked.
+            });
+          }
+        }else{
+          video.pause();
+        }
+      });
+    },{
+      root:feed,
+      threshold:[0,0.65,1]
+    });
+  }
+}
+
+function addSponsoredFeedCard(ad, token = feedRenderToken){
+  if(token !== feedRenderToken || !ad) return;
+
+  const mediaType = String(ad.media_type || "").toLowerCase();
+  const mediaUrl = getSafeSponsoredDestination(ad.media_url);
+  const destinationUrl = getSafeSponsoredDestination(ad.destination_url);
+  if(!mediaUrl || !destinationUrl || !["video","image"].includes(mediaType)) return;
+
+  const card = document.createElement("article");
+  card.className = "feed-card bigula-sponsored-card";
+  card.dataset.sponsoredAdId = String(ad.id || "");
+
+  const mediaMarkup = mediaType === "video"
+    ? `<video class="bigula-sponsored-media bigula-sponsored-video"
+        playsinline muted loop preload="metadata"
+        ${ad.thumbnail_url ? `poster="${esc(getSafeSponsoredDestination(ad.thumbnail_url))}"` : ""}
+        src="${esc(mediaUrl)}"
+        aria-label="${esc(ad.title || "Sponsored video advertisement")}"></video>`
+    : `<img class="bigula-sponsored-media"
+        src="${esc(mediaUrl)}"
+        alt="${esc(ad.title || "Sponsored advertisement")}"
+        loading="lazy"
+        decoding="async">`;
+
+  const parsedDestination = new URL(destinationUrl);
+  const isWhatsApp = [
+    "wa.me",
+    "api.whatsapp.com",
+    "web.whatsapp.com"
+  ].includes(parsedDestination.hostname.toLowerCase());
+
+  const suppliedCta = String(ad.cta_text || "").trim();
+  const ctaText = isWhatsApp && !/whatsapp/i.test(suppliedCta)
+    ? "WhatsApp"
+    : (suppliedCta || (isWhatsApp ? "WhatsApp" : "Visit Website"));
+
+  card.innerHTML = `
+    <div class="bigula-sponsored-topline">
+      <span class="bigula-sponsored-label">Sponsored</span>
+      <span class="bigula-sponsored-badge">AD</span>
+    </div>
+    <div class="bigula-sponsored-media-wrap">
+      ${mediaMarkup}
+    </div>
+    <div class="bigula-sponsored-content">
+      <div class="bigula-sponsored-advertiser">${esc(ad.advertiser_name || "Advertiser")}</div>
+      <h2 class="bigula-sponsored-title">${esc(ad.title || "")}</h2>
+      ${ad.description ? `<p class="bigula-sponsored-description">${esc(ad.description)}</p>` : ""}
+      <a class="bigula-sponsored-cta"
+         href="${esc(destinationUrl)}"
+         target="_blank"
+         rel="noopener noreferrer"
+         aria-label="${esc(ctaText)} — ${esc(ad.advertiser_name || ad.title || "advertiser")}">
+        ${esc(ctaText)} <span aria-hidden="true">&nbsp;↗</span>
+      </a>
+    </div>
+  `;
+
+  // The advertiser destination is opened only by an intentional CTA tap.
+  // The card, media and scrolling gestures have no navigation handler.
+  const cta = card.querySelector(".bigula-sponsored-cta");
+  cta.addEventListener("click", event => {
+    event.stopPropagation();
+  });
+
+  feed.appendChild(card);
+  if(mediaType === "video"){
+    setupSponsoredAdObserver(token);
+    sponsoredAdObserver?.observe(card);
+  }
 }
 
 /* =========================================================
@@ -2990,23 +3298,38 @@ async function renderFeed(
   } 
 
   stopStatusObserver();
+  if (sponsoredAdObserver) {
+    sponsoredAdObserver.disconnect();
+    sponsoredAdObserver = null;
+  }
   feed.innerHTML = "";
 
   if(observer)
     observer.disconnect();
 
-  // Build the first card immediately and start observing it before doing any
-  // remaining card work. This lets the first video attempt autoplay at once.
+  let sponsoredAdIndex = 0;
+  const insertSponsoredCardIfDue = organicCardCount => {
+    if (organicCardCount % 10 !== 0 || !sponsoredAdvertisements.length) return;
+    const ad = sponsoredAdvertisements[sponsoredAdIndex % sponsoredAdvertisements.length];
+    sponsoredAdIndex += 1;
+    addSponsoredFeedCard(ad, token);
+  };
+
+  // Render the first organic video immediately. BIGULA sponsored cards are
+  // inserted separately after each group of ten organic video cards.
   if (token !== feedRenderToken) return;
   await addVideoCard(list[0], token, true);
   if (token !== feedRenderToken) return;
   setupObserver();
 
-  // Add the rest without waiting for profile requests; those hydrate each card
-  // independently after its layout is already visible.
+  // Add the rest in feed order. Ad cards never count as organic videos and
+  // never receive an AdMob native-ad slot.
+  insertSponsoredCardIfDue(1);
   for (let i = 1; i < list.length; i++) {
     if (token !== feedRenderToken) return;
     await addVideoCard(list[i], token, false);
+    if (token !== feedRenderToken) return;
+    insertSponsoredCardIfDue(i + 1);
   }
 
 } 
@@ -3038,10 +3361,12 @@ async function addVideoCard(
     "image"
   );
 
-  // Add one native ad after every four ordinary cards.
-  // The ad is placed in the third, sixth, ninth, etc.
-  const cardIndex = feed.querySelectorAll(".feed-card").length;
-  const shouldShowNativeAd = (cardIndex + 1) % 3 === 0;
+  // Keep the existing AdMob cadence: one native slot inside every third
+  // ORGANIC video card. BIGULA sponsored cards are excluded from this count.
+  const organicCardIndex = feed.querySelectorAll(
+    ".feed-card:not(.bigula-sponsored-card)"
+  ).length;
+  const shouldShowNativeAd = (organicCardIndex + 1) % 3 === 0;
 
   const card = document.createElement("article");
 
@@ -3192,7 +3517,8 @@ async function addVideoCard(
 
   /* =========================================
      BIGULA ADMOB NATIVE AD SLOT
-     One ad every three video cards.
+     One AdMob slot inside every third organic video card.
+     First-party BIGULA sponsored cards are separate and excluded.
   ========================================= */
 
   if (
@@ -3205,8 +3531,8 @@ async function addVideoCard(
     const actions = card.querySelector(".actions");
 
     if (actions) {
-      // The sponsored slot sits at the very bottom of every third video card.
-      // The action rail and creator details are positioned above this slot.
+      // The AdMob slot sits at the bottom of this organic video card.
+      // First-party BIGULA sponsored cards are separate feed cards.
       card.classList.add("has-native-ad");
       const adRow = document.createElement("div");
       adRow.className = "bigula-feed-ad";
