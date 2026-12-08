@@ -2205,6 +2205,11 @@ let currentUser = null;
 // removing the AdMob integration.
 const BIGULA_ADS_ENABLED = true;
 
+// TEMPORARY DIAGNOSTIC: use Google's guaranteed demo native ad first.
+// After the demo ad appears on the installed Android app, set this to false
+// to test BIGULA's production ad unit below.
+const BIGULA_ADS_TEST_MODE = true;
+
 // BIGULA production Android Native Advanced Ad Unit ID.
 const BIGULA_NATIVE_AD_UNIT_ID =
   "ca-app-pub-4698417644270050/9468890278";
@@ -2248,11 +2253,11 @@ async function initializeBigulaNativeAds() {
 
       feedId: BIGULA_NATIVE_FEED_ID,
 
-      adId: BIGULA_NATIVE_AD_UNIT_ID,
+      ...(BIGULA_ADS_TEST_MODE
+        ? { isTesting: true }
+        : { adId: BIGULA_NATIVE_AD_UNIT_ID, isTesting: false }),
 
       template: NativeAdTemplate.Small,
-
-      isTesting: false,
 
       androidScrollSnapshot: true,
 
