@@ -92,22 +92,6 @@ header{
   max-width:700px;
   margin:0 auto;
 }
-.notification-toolbar{
-  display:flex;
-  justify-content:flex-end;
-  padding:12px 14px;
-}
-.clear-read-btn{
-  border:0;
-  border-radius:10px;
-  padding:9px 14px;
-  background:#151515;
-  color:#fff;
-  font-weight:800;
-  cursor:pointer;
-}
-.clear-read-btn:disabled{opacity:.45;cursor:not-allowed;}
-
 .notifications-ad{
   display:none;
   width:calc(100% - 28px);
@@ -594,33 +578,6 @@ async function getCurrentUser(){
    LOAD NOTIFICATIONS
 ========================================================= */
 
-async function clearReadNotifications(){
-  if (!notificationUser?.id) return;
-  const button = document.getElementById("clearReadNotifications");
-  if (button) {
-    button.disabled = true;
-    button.textContent = "Clearing…";
-  }
-
-  try {
-    const { error } = await supabaseClient
-      .from("notifications")
-      .delete()
-      .eq(notificationOwnerColumn, notificationUser.id)
-      .eq("is_read", true);
-
-    if (error) throw error;
-    await loadNotifications();
-  } catch (error) {
-    console.error("Could not clear read notifications:", error);
-    if (button) {
-      button.disabled = false;
-      button.textContent = "Clear";
-    }
-    alert("Read notifications could not be cleared. Please try again.");
-  }
-}
-
 async function loadNotifications(){
 
   const container =
@@ -861,11 +818,6 @@ async function loadNotifications(){
     ----------------------------------------- */
 
     container.innerHTML =
-      (notifications.length
-        ? `<div class="notification-toolbar">
-             <button type="button" class="clear-read-btn" id="clearReadNotifications">Clear</button>
-           </div>`
-        : "") +
       notifications
         .map(notification => {
 
@@ -937,9 +889,6 @@ async function loadNotifications(){
         })
         .join("");
 
-
-    document.getElementById("clearReadNotifications")
-      ?.addEventListener("click", clearReadNotifications);
 
     /* -----------------------------------------
        MARK UNREAD AS READ
