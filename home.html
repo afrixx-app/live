@@ -2859,9 +2859,9 @@ async function renderFeed(
   } 
 
   stopStatusObserver();
+  feed.innerHTML = "";
   await releaseBigulaNativeAdSlots();
   if (token !== feedRenderToken) return;
-  feed.innerHTML = "";
 
   if(observer)
     observer.disconnect();
@@ -5537,6 +5537,7 @@ async function loadStatuses(token = feedRenderToken){
 
   stopStatusObserver();
   showStatusPostButton();
+  feed.innerHTML = "";
   await releaseBigulaNativeAdSlots();
   if (token !== feedRenderToken || currentTab !== "status") return;
 
