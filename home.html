@@ -3042,6 +3042,14 @@ function markVideoWatched(videoId){
 async function prepareFeed(){
   const token = ++feedRenderToken;
   const tabAtStart = currentTab;
+
+  // Stop any sponsored video from continuing to play when changing tabs or feeds.
+  if (sponsoredAdObserver) {
+    sponsoredAdObserver.disconnect();
+    sponsoredAdObserver = null;
+  }
+  feed.querySelectorAll(".bigula-sponsored-video").forEach(video => video.pause());
+
   // Interests are read synchronously; followed creators refresh in the background.
   void loadFeedPreferences();
   if (token !== feedRenderToken || tabAtStart !== currentTab) return;
@@ -3283,6 +3291,12 @@ async function renderFeed(
   token = feedRenderToken
 ){ 
   if (token !== feedRenderToken) return;
+
+  if (sponsoredAdObserver) {
+    sponsoredAdObserver.disconnect();
+    sponsoredAdObserver = null;
+  }
+  feed.querySelectorAll(".bigula-sponsored-video").forEach(video => video.pause());
 
   if(!list.length){
     const isLiveTab = currentTab === "live";
