@@ -2805,6 +2805,7 @@ async function loadViralViewCounts(){
       const { data, error } = await supabase
         .from("views")
         .select("video_id")
+        .order("created_at", { ascending: true })
         .range(offset, offset + pageSize - 1);
 
       if (error) throw error;
@@ -5766,7 +5767,7 @@ async function loadStatuses(token = feedRenderToken){
         </div>`;
     } else {
       // Text-only status: use inline styles so no other page styling is changed.
-      card.style.cssText = "min-height:100dvh;height:100%;padding:100px 24px 110px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;background:radial-gradient(ellipse at top right,#34302a 0%,#141414 45%,#050505 100%);color:#fff;overflow-wrap:anywhere;";
+      card.style.cssText = "min-height:100dvh;height:100%;padding:100px 24px 155px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;background:radial-gradient(ellipse at top right,#34302a 0%,#141414 45%,#050505 100%);color:#fff;overflow-wrap:anywhere;";
       card.innerHTML = `
         <div style="font-size:12px;color:#d4af37;font-weight:800;letter-spacing:1.5px;margin-bottom:18px">BIGULA STATUS</div>
         <div style="font-size:clamp(22px,5vw,34px);line-height:1.4;font-weight:750;white-space:pre-wrap;margin-bottom:26px">${esc(caption || "Shared a status update")}</div>
