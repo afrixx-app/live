@@ -1582,230 +1582,76 @@ button{
 }
 
 
-/* =========================================================
-   BIGULA DISTINCTIVE DISCOVERY DESIGN
-   Card-based viewing, midnight-blue surfaces and champagne accents.
-   Keeps the existing feed, playback, interactions and ad logic.
-========================================================= */
-html,body,#app{
-  background:#081522;
-  color:#f5f2e9;
-}
-#app{
-  background:
-    radial-gradient(ellipse at 12% 0%,rgba(39,79,105,.34),transparent 42%),
-    linear-gradient(180deg,#0b1b2b 0%,#081522 58%,#07111d 100%);
-}
-.topbar{
-  background:rgba(8,21,34,.96);
-  border-bottom:1px solid rgba(213,174,99,.16);
-  box-shadow:0 8px 24px rgba(0,0,0,.18);
-}
+
+/* BIGULA FULL-VIEW FEED */
+html,body,#app{background:#081522;color:#f5f2e9}
+#app{background:radial-gradient(ellipse at 12% 0%,rgba(39,79,105,.34),transparent 42%),linear-gradient(180deg,#0b1b2b 0%,#081522 58%,#07111d 100%)}
+.topbar{background:rgba(8,21,34,.97);border-bottom:1px solid rgba(213,174,99,.16);box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .logo{animation:none}
-#search{
-  background:#14283b;
-  border:1px solid #2a4055;
-  color:#f8f5ed;
-  border-radius:14px;
-}
+#search{background:#14283b;border:1px solid #2a4055;color:#f8f5ed;border-radius:14px}
 #search::placeholder{color:#b9c6d2}
-#search:focus{
-  border-color:#d6b36b;
-  box-shadow:0 0 0 3px rgba(214,179,107,.12);
-}
-.tabs{
-  background:rgba(10,26,42,.98);
-  border-bottom:1px solid rgba(213,174,99,.14);
-  box-shadow:0 8px 22px rgba(0,0,0,.22);
-}
-.tab{
-  border-radius:999px;
-  color:#aab9c7;
-}
-.tab.active{
-  color:#172332;
-  border-color:#e0c27e;
-  background:linear-gradient(135deg,#f1d99e,#d3a84f);
-  box-shadow:0 4px 14px rgba(211,168,79,.2);
-}
-#feed{
-  top:116px;
-  bottom:86px;
-  height:auto;
-  padding:10px 0 24px;
-  scroll-snap-type:none;
-  scroll-behavior:smooth;
-  background:transparent;
-}
-.feed-card{
-  display:flex;
-  flex-direction:column;
-  width:min(calc(100% - 24px),760px);
-  height:auto;
-  min-height:0;
-  margin:14px auto 20px;
-  overflow:hidden;
-  border-radius:22px;
-  border:1px solid rgba(177,199,218,.15);
-  background:#102337;
-  box-shadow:0 14px 38px rgba(0,0,0,.30);
-  scroll-snap-align:none;
-  scroll-snap-stop:normal;
-}
-.video{
-  position:relative;
-  inset:auto;
-  display:block;
-  width:100%;
-  height:auto;
-  min-height:0;
-  max-height:68dvh;
-  aspect-ratio:4 / 5;
-  object-fit:cover;
-  background:#0b1724;
-  border-radius:21px 21px 0 0;
-}
+#search:focus{border-color:#d6b36b;box-shadow:0 0 0 3px rgba(214,179,107,.12)}
+.tabs{background:rgba(10,26,42,.98);border-bottom:1px solid rgba(213,174,99,.14);box-shadow:0 8px 22px rgba(0,0,0,.22)}
+.tab{border-radius:999px;color:#aab9c7}
+.tab.active{color:#172332;border-color:#e0c27e;background:linear-gradient(135deg,#f1d99e,#d3a84f);box-shadow:0 4px 14px rgba(211,168,79,.2)}
+#feed{top:116px;bottom:86px;height:auto;padding:0;overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-type:y mandatory;scroll-snap-stop:always;scroll-behavior:smooth;background:transparent}
+.feed-card{display:flex;flex-direction:column;width:min(calc(100% - 16px),760px);height:100%;min-height:100%;margin:0 auto;overflow:hidden;border-radius:18px;border:1px solid rgba(177,199,218,.17);background:#102337;box-shadow:0 12px 32px rgba(0,0,0,.26);scroll-snap-align:start;scroll-snap-stop:always;scroll-margin:0}
+.video{position:relative;inset:auto;display:block;flex:1 1 auto;width:100%;height:auto;min-height:110px;max-height:none;aspect-ratio:auto;object-fit:cover;background:#0b1724;border-radius:17px 17px 0 0}
 .video-shade{display:none}
-.video-loading{
-  top:34%;
-  color:#d2dce5;
-  text-shadow:0 2px 10px #07111d;
-}
-.pause-indicator{top:34%}
-.double-heart{top:34%}
-.video-info{
-  position:relative;
-  left:auto;
-  right:auto;
-  bottom:auto;
-  order:2;
-  padding:16px 17px 9px;
-  background:linear-gradient(180deg,#142b40,#102337);
-}
-.creator-line{gap:10px;margin-bottom:11px}
-.creator-avatar{
-  width:42px;
-  height:42px;
-  border-radius:13px;
-  border:1px solid rgba(226,196,130,.42);
-  background:#20394f;
-}
-.creator-profile-link{
-  color:#f6f2e8;
-  text-shadow:none;
-}
+.video-loading{top:30%;color:#d2dce5;text-shadow:0 2px 10px #07111d}
+.pause-indicator,.double-heart{top:30%}
+.video-info{position:relative;flex:0 0 auto;left:auto;right:auto;bottom:auto;order:2;padding:10px 15px 7px;background:linear-gradient(135deg,#18344d 0%,#122b41 58%,#102337 100%);border-top:1px solid rgba(225,196,132,.17)}
+.creator-line{gap:10px;margin-bottom:7px}
+.creator-avatar{width:38px;height:38px;border-radius:12px;border:1px solid rgba(226,196,130,.52);background:#20394f}
+.creator-profile-link{color:#f1d99e;text-shadow:none}
 .creator-name{font-size:14px;letter-spacing:.1px}
-.follow-btn{
-  margin-left:auto;
-  padding:7px 13px;
-  border:1px solid #d9b66c;
-  border-radius:999px;
-  background:rgba(217,182,108,.13);
-  color:#f1d99e;
-}
-.follow-btn.following{
-  background:#d9b66c;
-  color:#172332;
-}
-.video-title{
-  color:#fffaf0;
-  font-size:17px;
-  line-height:1.4;
-  letter-spacing:.1px;
-}
-.video-description{
-  color:#b9c7d4;
-  line-height:1.5;
-  max-height:4.5em;
-}
-.actions{
-  position:relative;
-  right:auto;
-  top:auto;
-  transform:none;
-  order:3;
-  width:auto;
-  display:flex;
-  flex-direction:row;
-  justify-content:flex-start;
-  align-items:center;
-  gap:18px;
-  padding:4px 16px 16px;
-  background:#102337;
-}
-.action{
-  flex-direction:row;
-  align-items:center;
-  gap:7px;
-  color:#dce5ec;
-  text-shadow:none;
-}
-.action-icon{
-  width:38px;
-  height:38px;
-  border-radius:12px;
-  background:#1a344b;
-  border:1px solid rgba(185,204,220,.18);
-  box-shadow:none;
-  font-size:19px;
-}
-.action:hover .action-icon{
-  transform:translateY(-1px);
-  background:#25445d;
-  border-color:rgba(226,196,130,.42);
-}
-.action-count{
-  color:#c0ccd7;
-  font-size:12px;
-  text-shadow:none;
-}
-.like-button .action-icon{
-  border-radius:12px;
-  color:#f1d99e;
-  background:#1a344b;
-  border-color:rgba(226,196,130,.28);
-  box-shadow:none;
-}
-.like-button.liked .action-icon{
-  color:#f1b6a7;
-  background:#3a2930;
-  border-color:#a66b67;
-  box-shadow:none;
-}
-.footer{
-  background:rgba(9,24,39,.97);
-  border:1px solid rgba(213,174,99,.2);
-  box-shadow:0 10px 34px rgba(0,0,0,.42);
-}
+.follow-btn{margin-left:auto;padding:6px 12px;border:1px solid #d9b66c;border-radius:999px;background:rgba(217,182,108,.13);color:#f1d99e}
+.follow-btn.following{background:#d9b66c;color:#172332}
+.video-title{color:#fffaf0;font-size:15px;line-height:1.35;margin-bottom:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.video-description{color:#c1ced9;font-size:12px;line-height:1.35;max-height:2.7em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bigula-feed-ad{order:3;flex:0 0 130px;min-height:130px;display:flex;align-items:center;justify-content:center;gap:14px;padding:5px 14px;background:#0d2032;border-top:1px solid rgba(213,174,99,.13);border-bottom:1px solid rgba(213,174,99,.13)}
+.bigula-feed-ad-label{width:90px;color:#d9b66c;font-size:10px;line-height:1.45;font-weight:900;letter-spacing:1.1px;text-transform:uppercase}
+.bigula-feed-ad capacitor-admob-native{display:block;flex:0 0 120px;width:120px;height:120px;min-width:120px;min-height:120px;border-radius:12px;overflow:hidden}
+.actions{position:relative;left:auto;right:auto;top:auto;transform:none;order:4;flex:0 0 auto;width:100%;display:flex;flex-direction:row;justify-content:space-around;align-items:center;gap:8px;padding:6px 12px 9px;min-height:58px;background:#102337;border-top:1px solid rgba(177,199,218,.12)}
+.action{min-width:48px;min-height:42px;flex-direction:row;align-items:center;justify-content:center;gap:6px;color:#e1e8ee;text-shadow:none;touch-action:manipulation}
+.action-icon{width:36px;height:36px;border-radius:11px;background:#1a344b;border:1px solid rgba(185,204,220,.2);box-shadow:none;font-size:19px}
+.action:hover .action-icon{transform:translateY(-1px);background:#25445d;border-color:rgba(226,196,130,.42)}
+.action-count{color:#d0dbe4;font-size:11px;text-shadow:none}
+.like-button .action-icon{border-radius:11px;color:#f1d99e;background:#1a344b;border-color:rgba(226,196,130,.28);box-shadow:none}
+.like-button.liked .action-icon{color:#f1b6a7;background:#3a2930;border-color:#a66b67;box-shadow:none}
+.footer{background:rgba(9,24,39,.98);border:1px solid rgba(213,174,99,.2);box-shadow:0 10px 34px rgba(0,0,0,.42)}
 .footer-btn{color:#aab9c7;text-shadow:none}
 .footer-btn .footer-icon{color:#d9b66c;text-shadow:none}
-.footer-btn.active,.footer-btn:hover{
-  color:#f1d99e;
-  background:rgba(217,182,108,.12);
-}
+.footer-btn.active,.footer-btn:hover{color:#f1d99e;background:rgba(217,182,108,.12)}
 .footer-btn.active .footer-icon,.footer-btn:hover .footer-icon{color:#f1d99e}
 .center-message{color:#b6c4d0}
 .center-message strong{color:#f6f2e8}
-.center-message button{
-  border-radius:999px;
-  background:linear-gradient(135deg,#f1d99e,#d3a84f);
-  color:#172332;
-}
+.center-message button{border-radius:999px;background:linear-gradient(135deg,#f1d99e,#d3a84f);color:#172332}
 @media(max-width:600px){
-  #feed{top:116px;bottom:82px;padding-top:8px}
-  .feed-card{
-    width:calc(100% - 16px);
-    margin:10px auto 16px;
-    border-radius:18px;
-  }
-  .video{
-    aspect-ratio:4 / 5;
-    max-height:62dvh;
-    border-radius:17px 17px 0 0;
-  }
-  .video-info{padding:13px 14px 8px}
-  .actions{gap:13px;padding:3px 13px 13px}
-  .action-icon{width:35px;height:35px}
+ #feed{top:116px;bottom:82px;padding:0}
+ .feed-card{width:calc(100% - 10px);border-radius:15px}
+ .video{border-radius:14px 14px 0 0}
+ .video-info{padding:8px 11px 6px}
+ .creator-avatar{width:34px;height:34px}
+ .creator-line{margin-bottom:5px}
+ .video-title{font-size:14px}
+ .video-description{font-size:11px}
+ .bigula-feed-ad{flex-basis:126px;min-height:126px;gap:8px;padding:3px 8px}
+ .bigula-feed-ad-label{width:72px;font-size:9px}
+ .actions{gap:4px;padding:4px 7px 7px;min-height:54px}
+ .action{min-width:42px;gap:4px}
+ .action-icon{width:34px;height:34px}
+ .action-count{font-size:10px}
+}
+@media(max-height:700px){
+ .video-info{padding-top:6px;padding-bottom:4px}
+ .creator-avatar{width:30px;height:30px}
+ .creator-line{margin-bottom:4px}
+ .video-title{font-size:13px}
+ .video-description{font-size:10px;line-height:1.25;max-height:2.5em}
+ .bigula-feed-ad{flex-basis:122px;min-height:122px}
+ .actions{min-height:50px;padding-top:3px;padding-bottom:4px}
+ .action-icon{width:32px;height:32px}
 }
 
 </style>
@@ -3259,43 +3105,26 @@ async function addVideoCard(
     bigulaNativeAdFeed
   ) {
 
-    const videoInfo = card.querySelector(".video-info");
+    const actions = card.querySelector(".actions");
 
-    if (videoInfo) {
-
-      const adSlot = document.createElement(
-        "capacitor-admob-native"
-      );
-
-      // Use a stable key based on the actual video ID.
-      adSlot.setAttribute(
-        "feed-id",
-        BIGULA_NATIVE_FEED_ID
-      );
-
-      adSlot.setAttribute(
-        "slot-key",
-        "bigula-video-" + String(video.id)
-      );
-
-      // Small native ads require at least 120 × 120 pixels.
-      adSlot.style.display = "block";
-      adSlot.style.width = "120px";
-      adSlot.style.height = "120px";
-      adSlot.style.minWidth = "120px";
-      adSlot.style.minHeight = "120px";
-      adSlot.style.marginTop = "10px";
-      adSlot.style.borderRadius = "12px";
-      adSlot.style.overflow = "hidden";
-
-      adSlot.classList.add("bigula-native-ad-slot");
+    if (actions) {
+      // The native ad has its own fixed-height row and cannot push controls
+      // outside the visible card.
+      const adRow = document.createElement("div");
+      adRow.className = "bigula-feed-ad";
 
       const adLabel = document.createElement("div");
-      adLabel.className = "bigula-ad-label";
+      adLabel.className = "bigula-feed-ad-label";
       adLabel.textContent = "Sponsored";
-      videoInfo.appendChild(adLabel);
-      videoInfo.appendChild(adSlot);
 
+      const adSlot = document.createElement("capacitor-admob-native");
+      adSlot.setAttribute("feed-id", BIGULA_NATIVE_FEED_ID);
+      adSlot.setAttribute("slot-key", "bigula-video-" + String(video.id));
+      adSlot.classList.add("bigula-native-ad-slot");
+
+      adRow.appendChild(adLabel);
+      adRow.appendChild(adSlot);
+      card.insertBefore(adRow, actions);
     }
 
   }
@@ -3956,6 +3785,7 @@ function setupObserver(){
     }, 
 
     { 
+      root: feed,
       threshold:[ 
         0, 
         .75, 
