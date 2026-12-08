@@ -7,6 +7,37 @@
 <title>BIGULA · Video</title>
 <style>
 :root{color-scheme:dark;--bg:#07080b;--panel:#11131a;--text:#f7f7fa;--muted:#a5a9b4;--line:#272b36;--accent:#ff2d55}*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}button,a{font:inherit}button{cursor:pointer}header{position:sticky;top:0;z-index:5;height:58px;display:flex;align-items:center;gap:12px;padding:0 16px;background:#07080bf2;border-bottom:1px solid #ffffff10}.back{width:38px;height:38px;border:0;border-radius:50%;background:#ffffff15;color:white;font-size:25px}.brand{font-size:20px;font-weight:900}.page{max-width:900px;margin:auto;padding-bottom:40px}.state{min-height:65vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;color:var(--muted);line-height:1.6}.state-inner{max-width:520px}.state button{margin-top:12px;padding:10px 16px;border:0;border-radius:10px;background:#fff;color:#111;font-weight:800}.player{position:relative;width:100%;height:min(76vh,760px);min-height:300px;background:#000;display:flex;align-items:center;justify-content:center}video{width:100%;height:100%;object-fit:contain;background:#000}.video-error{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:25px;color:#fff;background:#000c;line-height:1.6}.details{padding:18px 16px}h1{font-size:22px;line-height:1.3;margin:0 0 8px;font-weight:850;overflow-wrap:anywhere}.description{white-space:pre-wrap;overflow-wrap:anywhere;color:#d2d5dc;line-height:1.55;font-size:14px;margin:8px 0 16px}.meta{display:flex;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:10px}.pill{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 10px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}.stat{padding:12px 8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;text-align:center}.stat strong{display:block;font-size:17px}.stat span{display:block;font-size:11px;color:var(--muted);margin-top:4px}.ad-card{margin:8px 16px 22px;padding:18px;background:#11131a;border:1px solid #272b36;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:12px}.ad-label{font-size:11px;font-weight:900;letter-spacing:1.4px;color:#d4af37;text-transform:uppercase}capacitor-admob-native{display:block;width:120px;height:120px;min-width:120px;min-height:120px;border-radius:12px;overflow:hidden}footer{color:#737987;text-align:center;font-size:11px;padding:16px}@media(min-width:760px){.player{border-radius:0 0 14px 14px}.details{padding-left:0;padding-right:0}}@media(max-width:480px){.player{height:65vh;min-height:260px}h1{font-size:19px}}
+
+/* BIGULA midnight-blue and champagne visual identity */
+:root{
+  color-scheme:dark;
+  --bg:#081522;
+  --panel:#13283c;
+  --text:#f6f2e8;
+  --muted:#b2c0cc;
+  --line:#2a4055;
+  --accent:#d9b66c;
+}
+html,body{background:var(--bg)}
+header{
+  background:rgba(9,24,39,.97);
+  border-bottom:1px solid rgba(217,182,108,.18);
+}
+.back{background:#1a344b;color:#f4e8c8}
+.player{background:#091725}
+.details{color:var(--text)}
+.description{color:#c3ced8}
+.pill,.stat{
+  background:#13283c;
+  border-color:#2a4055;
+}
+.ad-card{
+  background:#13283c;
+  border-color:#2a4055;
+  border-radius:18px;
+}
+.ad-label{color:#e5c982}
+
 </style>
 </head>
 <body>
