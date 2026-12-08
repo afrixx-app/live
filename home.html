@@ -1553,6 +1553,44 @@ button{
   .status-post-button{top:120px;right:10px}
 }
 
+/* BIGULA native AdMob feed cards — Medium template requires >=144x300px. */
+.bigula-ad-feed-card{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
+  padding:82px 18px 100px;
+  background:radial-gradient(ellipse at top right,#29251b 0%,#121212 48%,#050505 100%);
+  scroll-snap-align:start;
+}
+.bigula-ad-feed-card .bigula-ad-label{
+  display:none;
+  color:#e2bd5c;
+  font-size:11px;
+  font-weight:900;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+}
+.bigula-ad-feed-card.ad-loaded .bigula-ad-label{display:block}
+.bigula-ad-feed-card .bigula-ad-loading{
+  color:#aaa;
+  font-size:13px;
+  text-align:center;
+}
+.bigula-ad-feed-card.ad-loaded .bigula-ad-loading{display:none}
+.bigula-ad-feed-card .bigula-native-ad-slot{
+  display:block;
+  width:min(92vw,420px);
+  max-width:420px;
+  height:320px;
+  min-width:144px;
+  min-height:300px;
+  border-radius:14px;
+  overflow:hidden;
+  background:#151515;
+}
+
 </style>
 </head>
 
@@ -1927,12 +1965,14 @@ let currentUser = null;
 // removing the AdMob integration.
 const BIGULA_ADS_ENABLED = true;
 
-// Google official test Native Advanced Ad Unit ID.
-// Change to BIGULA's production ID after testing.
+// BIGULA production Native Advanced Ad Unit ID.
 const BIGULA_NATIVE_AD_UNIT_ID =
-  "ca-app-pub-3940256099942544/2247696110";
+  "ca-app-pub-4698417644270050/9468890278";
 
 const BIGULA_NATIVE_FEED_ID = "bigula-home-feed";
+const BIGULA_AD_INTERVAL = 3;
+const BIGULA_AD_TEMPLATE_MIN_HEIGHT = 300;
+const bigulaNativeAdSlotKeys = new Set();
 
 let bigulaNativeAdFeed = null;
 let bigulaNativeAdsReady = false;
@@ -1963,20 +2003,32 @@ async function initializeBigulaNativeAds() {
 
   try {
 
-    // Initialize Google's Mobile Ads SDK.
+    // Ask Google's User Messaging Platform for consent before requesting ads.
+    let consentInfo = await AdMob.requestConsentInfo();
+
+    if (
+      consentInfo.isConsentFormAvailable &&
+      consentInfo.status === "REQUIRED"
+    ) {
+      consentInfo = await AdMob.showConsentForm();
+    }
+
+    if (!consentInfo.canRequestAds) {
+      console.warn("BIGULA AdMob: consent state does not permit ad requests.");
+      return false;
+    }
+
+    // Initialize Google's Mobile Ads SDK only after consent permits requests.
     await AdMob.initialize();
 
-    // Create BIGULA's native ad feed in TEST MODE.
-    // Google supplies the official test ad unit automatically.
+    // Request BIGULA's production native ads.
+    // Medium supports both image and video creatives.
     bigulaNativeAdFeed = await NativeAdFeed.create({
 
       feedId: BIGULA_NATIVE_FEED_ID,
-
-      // Medium supports video creatives; Small can fail when Google
-      // returns a video ad and does not automatically retry.
-      template: NativeAdTemplate.Small,
-
-      isTesting: true,
+      adId: BIGULA_NATIVE_AD_UNIT_ID,
+      template: NativeAdTemplate.Medium,
+      isTesting: false,
 
       androidScrollSnapshot: true,
 
@@ -1991,25 +2043,38 @@ async function initializeBigulaNativeAds() {
 
     });
 
-    // Listen for successful ad loads.
+    // Show the Sponsored label only after Google has actually loaded an ad.
     await bigulaNativeAdFeed.addListener(
       NativeAdPluginEvents.Loaded,
       event => {
-        console.log("BIGULA test native ad loaded:", event);
+        console.log("BIGULA production native ad loaded:", event);
+        const key = event?.slotKey || event?.slot_key;
+        if (!key) return;
+        const slot = Array.from(
+          document.querySelectorAll("capacitor-admob-native")
+        ).find(item => item.getAttribute("slot-key") === String(key));
+        slot?.closest(".bigula-ad-feed-card")?.classList.add("ad-loaded");
       }
     );
 
-    // Report ad loading failures.
+    // Remove an empty placement when Google reports a load failure.
     await bigulaNativeAdFeed.addListener(
       NativeAdPluginEvents.FailedToLoad,
       event => {
-        console.error("BIGULA native ad failed to load:", event);
+        console.error("BIGULA production native ad failed to load:", event);
+        const key = event?.slotKey || event?.slot_key;
+        if (!key) return;
+        const slot = Array.from(
+          document.querySelectorAll("capacitor-admob-native")
+        ).find(item => item.getAttribute("slot-key") === String(key));
+        const adCard = slot?.closest(".bigula-ad-feed-card");
+        if (adCard) adCard.remove();
       }
     );
 
     bigulaNativeAdsReady = true;
 
-    console.log("BIGULA native ad feed initialized in TEST MODE.");
+    console.log("BIGULA production native ad feed initialized.");
 
     return true;
 
@@ -2794,6 +2859,8 @@ async function renderFeed(
   } 
 
   stopStatusObserver();
+  await releaseBigulaNativeAdSlots();
+  if (token !== feedRenderToken) return;
   feed.innerHTML = "";
 
   if(observer)
@@ -2822,6 +2889,53 @@ async function renderFeed(
 \\========================================================= */ 
 
 
+function appendBigulaNativeAdCard(slotKey, cardClass = "feed-card") {
+  if (!BIGULA_ADS_ENABLED || !bigulaNativeAdsReady || !bigulaNativeAdFeed) {
+    return null;
+  }
+
+  const stableKey = String(slotKey || "").trim();
+  if (!stableKey || bigulaNativeAdSlotKeys.has(stableKey)) return null;
+
+  const adCard = document.createElement("article");
+  adCard.className = cardClass + " bigula-ad-feed-card";
+  adCard.setAttribute("aria-label", "Sponsored advertisement");
+
+  const label = document.createElement("div");
+  label.className = "bigula-ad-label";
+  label.textContent = "Sponsored";
+
+  const loading = document.createElement("div");
+  loading.className = "bigula-ad-loading";
+  loading.textContent = "Loading advertisement…";
+
+  const adSlot = document.createElement("capacitor-admob-native");
+  adSlot.className = "bigula-native-ad-slot";
+  adSlot.setAttribute("feed-id", BIGULA_NATIVE_FEED_ID);
+  adSlot.setAttribute("slot-key", stableKey);
+
+  adCard.appendChild(label);
+  adCard.appendChild(loading);
+  adCard.appendChild(adSlot);
+  feed.appendChild(adCard);
+  bigulaNativeAdSlotKeys.add(stableKey);
+
+  return adCard;
+}
+
+async function releaseBigulaNativeAdSlots() {
+  if (!bigulaNativeAdFeed || !bigulaNativeAdSlotKeys.size) return;
+
+  const keys = Array.from(bigulaNativeAdSlotKeys);
+  bigulaNativeAdSlotKeys.clear();
+
+  await Promise.all(keys.map(key =>
+    bigulaNativeAdFeed.release(key).catch(error => {
+      console.warn("BIGULA ad slot release failed:", key, error?.message || error);
+    })
+  ));
+}
+
 async function addVideoCard(
   video,
   token = feedRenderToken,
@@ -2842,10 +2956,10 @@ async function addVideoCard(
     "image"
   );
 
-  // Add one native ad after every four ordinary cards.
-  // The ad is placed in the fifth, tenth, fifteenth, etc.
-  const cardIndex = feed.querySelectorAll(".feed-card").length;
-  const shouldShowNativeAd = (cardIndex + 1) % 5 === 0;
+  // Add one native ad after every three organic video cards.
+  const organicCardIndex = feed.querySelectorAll(".feed-card[data-video-id]").length;
+  const shouldShowNativeAd =
+    (organicCardIndex + 1) % BIGULA_AD_INTERVAL === 0;
 
   const card = document.createElement("article");
 
@@ -2994,57 +3108,12 @@ async function addVideoCard(
     observer.observe(card);
   }
 
-  /* =========================================
-     BIGULA ADMOB NATIVE AD SLOT
-     One ad every five video cards.
-      Medium format accommodates both image and video creatives.
-  ========================================= */
-
-  if (
-    shouldShowNativeAd &&
-    BIGULA_ADS_ENABLED &&
-    bigulaNativeAdsReady &&
-    bigulaNativeAdFeed
-  ) {
-
-    const videoInfo = card.querySelector(".video-info");
-
-    if (videoInfo) {
-
-      const adSlot = document.createElement(
-        "capacitor-admob-native"
-      );
-
-      // Use a stable key based on the actual video ID.
-      adSlot.setAttribute(
-        "feed-id",
-        BIGULA_NATIVE_FEED_ID
-      );
-
-      adSlot.setAttribute(
-        "slot-key",
-        "bigula-video-" + String(video.id)
-      );
-
-      // Compact native ad: fixed at the top-right, away from captions.
-      adSlot.classList.add("bigula-native-ad-slot");
-      adSlot.style.display = "block";
-      adSlot.style.position = "absolute";
-      adSlot.style.top = "12px";
-      adSlot.style.right = "12px";
-      adSlot.style.width = "120px";
-      adSlot.style.height = "120px";
-      adSlot.style.minWidth = "120px";
-      adSlot.style.minHeight = "120px";
-      adSlot.style.zIndex = "12";
-      adSlot.style.borderRadius = "10px";
-      adSlot.style.overflow = "hidden";
-      adSlot.style.backgroundColor = "transparent";
-
-      card.appendChild(adSlot);
-
-    }
-
+  // Use a dedicated full-screen sponsored card, not a tiny overlay on a video.
+  if (shouldShowNativeAd) {
+    appendBigulaNativeAdCard(
+      "bigula-home-after-" + String(video.id),
+      "feed-card"
+    );
   }
 
   // Load creator details without delaying the video card.
@@ -5468,6 +5537,8 @@ async function loadStatuses(token = feedRenderToken){
 
   stopStatusObserver();
   showStatusPostButton();
+  await releaseBigulaNativeAdSlots();
+  if (token !== feedRenderToken || currentTab !== "status") return;
 
   if (!currentUser?.id) {
     feed.innerHTML = `
@@ -5562,32 +5633,12 @@ async function loadStatuses(token = feedRenderToken){
 
     feed.appendChild(card);
 
-    // Keep status ads at the top-right, clear of status captions.
-    if (
-      (statusIndex + 1) % 5 === 0 &&
-      BIGULA_ADS_ENABLED &&
-      bigulaNativeAdsReady &&
-      bigulaNativeAdFeed
-    ) {
-      const adSlot = document.createElement("capacitor-admob-native");
-      adSlot.setAttribute("feed-id", BIGULA_NATIVE_FEED_ID);
-      adSlot.setAttribute("slot-key", "bigula-status-" + String(status.id));
-      adSlot.className = "bigula-native-ad-slot";
-      Object.assign(adSlot.style, {
-        display: "block",
-        position: "absolute",
-        top: "12px",
-        right: "12px",
-        width: "120px",
-        height: "120px",
-        minWidth: "120px",
-        minHeight: "120px",
-        zIndex: "12",
-        borderRadius: "10px",
-        overflow: "hidden",
-        backgroundColor: "transparent"
-      });
-      card.appendChild(adSlot);
+    // Use the same valid Medium native format after every five statuses.
+    if ((statusIndex + 1) % 5 === 0) {
+      appendBigulaNativeAdCard(
+        "bigula-status-after-" + String(status.id),
+        "status-card"
+      );
     }
   }
 
