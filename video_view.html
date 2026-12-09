@@ -80,9 +80,9 @@ async function setupVideoViewAd(){
     const feedId = "bigula-app-native-feed";
     const feed = await NativeAdFeed.create({
       feedId,
-      adId: "ca-app-pub-4698417644270050/9468890278",
       template: NativeAdTemplate.Small,
-      isTesting: false,
+      // Keep all three screens on Google's official test ads until verified.
+      isTesting: true,
       androidScrollSnapshot: true
     });
 
@@ -114,6 +114,11 @@ async function setupVideoViewAd(){
     container.remove();
   }
 }
+
+
+window.addEventListener("pageshow", event => {
+  if (event.persisted) void setupVideoViewAd();
+});
 
 function render(row){
   const url=String(row.video_url||"").trim();
