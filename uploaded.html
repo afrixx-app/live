@@ -242,7 +242,7 @@ async function initUploadedPageAds(){
   try{
     await AdMob.initialize();
     uploadedAdFeed=await NativeAdFeed.create({
-      feedId:"bigula-uploaded-page",
+      feedId:"bigula-app-native-feed",
       template:NativeAdTemplate.Small,
       isTesting:true,
       androidScrollSnapshot:true,
@@ -251,7 +251,7 @@ async function initUploadedPageAds(){
     await uploadedAdFeed.addListener(NativeAdPluginEvents.Loaded,event=>console.log("BIGULA uploaded-page native ad loaded",event));
     await uploadedAdFeed.addListener(NativeAdPluginEvents.FailedToLoad,event=>console.warn("BIGULA uploaded-page native ad failed",event));
     const slot=document.createElement("capacitor-admob-native");
-    slot.setAttribute("feed-id","bigula-uploaded-page");
+    slot.setAttribute("feed-id","bigula-app-native-feed");
     slot.setAttribute("slot-key","bigula-uploaded-bottom");
     $("uploadedAdArea").appendChild(slot);
     return true;
