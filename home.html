@@ -2303,7 +2303,9 @@ async function initializeBigulaNativeAds() {
       }
     }, { once: true });
 
-    console.log("BIGULA native ad feed initialized with production ad unit.");
+    console.log(BIGULA_ADS_TEST_MODE
+      ? "BIGULA Google test native ad feed initialized."
+      : "BIGULA production native ad feed initialized.");
 
     return true;
 
@@ -2326,6 +2328,22 @@ async function initializeBigulaNativeAds() {
   }
 
 }
+
+
+window.addEventListener("pageshow", event => {
+  if (!event.persisted) return;
+  void initializeBigulaNativeAds().then(ready => {
+    if (!ready || !bigulaNativeAdFeed) return;
+    document.querySelectorAll('capacitor-admob-native[feed-id="bigula-app-native-feed"]').forEach(slot => {
+      const slotKey = slot.getAttribute("slot-key");
+      if (slotKey) {
+        void bigulaNativeAdFeed.reload(slotKey).catch(error =>
+          console.warn("BIGULA Home restored ad reload failed:", error?.message || error)
+        );
+      }
+    });
+  });
+});
 
 /* BIGULA_NATIVE_PUSH_SETUP
    Register the Android FCM token against the signed-in Supabase user.
