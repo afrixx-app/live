@@ -102,6 +102,7 @@ async function setupVideoViewAd(){
       );
     }, { once: true });
 
+    container.querySelectorAll("capacitor-admob-native").forEach(oldSlot => oldSlot.remove());
     const slot = document.createElement("capacitor-admob-native");
     slot.setAttribute("feed-id", feedId);
     slot.setAttribute(
