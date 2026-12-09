@@ -39,7 +39,7 @@ async function initVideoPageAds(){
   try{
     await AdMob.initialize();
     videoPageAdFeed=await NativeAdFeed.create({
-      feedId:"bigula-video-view",
+      feedId:"bigula-app-native-feed",
       template:NativeAdTemplate.Small,
       isTesting:true,
       androidScrollSnapshot:true,
@@ -64,7 +64,7 @@ window.addEventListener("pagehide", () => {
 function appendVideoPageAd(){
   if(!videoPageAdFeed) return;
   const slot=document.createElement("capacitor-admob-native");
-  slot.setAttribute("feed-id","bigula-video-view");
+  slot.setAttribute("feed-id","bigula-app-native-feed");
   slot.setAttribute("slot-key","bigula-video-view-top");
   slot.className="bigula-video-page-ad";
   document.querySelector(".player")?.appendChild(slot);
