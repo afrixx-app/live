@@ -61,6 +61,22 @@ window.addEventListener("pagehide", () => {
   }
 });
 
+
+window.addEventListener("pageshow", event => {
+  if (!event.persisted) return;
+  void initVideoPageAds().then(ready => {
+    if (!ready || !videoPageAdFeed) return;
+    document.querySelectorAll('capacitor-admob-native[feed-id="bigula-app-native-feed"]').forEach(slot => {
+      const slotKey = slot.getAttribute("slot-key");
+      if (slotKey) {
+        void videoPageAdFeed.reload(slotKey).catch(error => {
+          console.warn("BIGULA restored-page ad reload failed:", error?.message || error);
+        });
+      }
+    });
+  });
+});
+
 function appendVideoPageAd(){
   if(!videoPageAdFeed) return;
   const slot=document.createElement("capacitor-admob-native");
