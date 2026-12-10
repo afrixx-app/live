@@ -153,6 +153,15 @@ button,a{
   <p id="issueText"></p>
 </div>
 
+<section id="appealPanel" class="review hidden" style="margin-top:14px">
+  <h3 style="color:#fff;font-size:15px;margin-bottom:7px">Appeal this decision</h3>
+  <p id="appealMessage">If you believe this decision is incorrect, you can submit an appeal.</p>
+  <p id="appealStatus" style="margin-top:9px;color:#d4af37"></p>
+  <div class="actions" style="margin-top:12px">
+    <a id="appealBtn" class="primary" href="#">Appeal this video</a>
+  </div>
+</section>
+
 <div id="reviewNote" class="review">
   BIGULA displays the review information actually stored for this upload.
   If no moderation result has been recorded, this page will not invent one.
@@ -236,6 +245,8 @@ const videoId=params.get("id")||params.get("video_id");
 let currentUser=null;
 let video=null;
 let uploadedAdFeed=null;
+let relatedReport=null;
+let existingAppeal=null;
 
 async function initUploadedPageAds(){
   if(!window.Capacitor?.isNativePlatform?.()) return false;
@@ -371,6 +382,11 @@ async function load(){
 
   video=data;
 
+  // Link this upload to any user report and previously submitted appeal.
+  // These lookups are optional: an unavailable table or RLS denial must not
+  // prevent the creator from viewing the upload review.
+  await loadAppealRecords();
+
   if(data.user_id&&data.user_id!==currentUser.id){
     throw new Error("You cannot review another user's upload.");
   }
@@ -388,6 +404,74 @@ async function load(){
   render(data);
 }
 
+async function loadAppealRecords(){
+  relatedReport=null;
+  existingAppeal=null;
+
+  try{
+    const {data,error}=await supabase
+      .from("reports")
+      .select("id,video_id,reported_user_id,reason,description,status,created_at")
+      .eq("video_id",videoId)
+      .eq("reported_user_id",currentUser.id)
+      .order("created_at",{ascending:false})
+      .limit(1);
+
+    if(!error&&Array.isArray(data)&&data.length) relatedReport=data[0];
+  }catch(error){
+    console.warn("BIGULA report lookup unavailable:",error?.message||error);
+  }
+
+  try{
+    const {data,error}=await supabase
+      .from("reported_video_appeals")
+      .select("id,report_id,status,created_at,reviewer_notes,decision_reason")
+      .eq("video_id",videoId)
+      .eq("appellant_id",currentUser.id)
+      .order("created_at",{ascending:false})
+      .limit(1);
+
+    if(!error&&Array.isArray(data)&&data.length) existingAppeal=data[0];
+  }catch(error){
+    console.warn("BIGULA appeal lookup unavailable:",error?.message||error);
+  }
+}
+
+function renderAppeal(row,hasIssue){
+  const panel=$("appealPanel");
+  const reportId=relatedReport?.id||params.get("report_id")||"";
+  const shouldOffer=hasIssue||!!relatedReport;
+
+  if(!shouldOffer&&!existingAppeal){
+    panel.classList.add("hidden");
+    return;
+  }
+
+  panel.classList.remove("hidden");
+
+  if(existingAppeal){
+    const status=String(existingAppeal.status||"submitted").replace(/_/g," ");
+    $("appealMessage").textContent="An appeal for this video has already been recorded.";
+    $("appealStatus").textContent="Appeal status: "+status.toUpperCase();
+    $("appealBtn").classList.add("hidden");
+    if(existingAppeal.reviewer_notes||existingAppeal.decision_reason){
+      $("appealStatus").textContent+=" — "+(existingAppeal.reviewer_notes||existingAppeal.decision_reason);
+    }
+    return;
+  }
+
+  $("appealMessage").textContent=relatedReport
+    ? "A report is associated with this video. If you believe the decision is incorrect, submit an appeal for review."
+    : "If you believe the recorded policy or copyright decision is incorrect, you can submit an appeal for review.";
+
+  $("appealStatus").textContent="";
+  $("appealBtn").classList.remove("hidden");
+  const target=new URL("appeal.html",location.href);
+  target.searchParams.set("video_id",row.id);
+  if(reportId) target.searchParams.set("report_id",reportId);
+  $("appealBtn").href=target.pathname+target.search;
+}
+
 function render(row){
 
   const policyIssue=badPolicy(row);
@@ -402,6 +486,8 @@ function render(row){
     policyIssue||
     copyrightIssue||
     ["blocked","rejected"].includes(publication);
+
+  renderAppeal(row,blocked);
 
   /*
     A missing moderation field does NOT mean
