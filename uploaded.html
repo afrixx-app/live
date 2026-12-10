@@ -425,7 +425,7 @@ async function loadAppealRecords(){
   try{
     const {data,error}=await supabase
       .from("reported_video_appeals")
-      .select("id,report_id,status,created_at,reviewer_notes,decision_reason")
+      .select("id,report_id,status,created_at")
       .eq("video_id",videoId)
       .eq("appellant_id",currentUser.id)
       .order("created_at",{ascending:false})
@@ -454,9 +454,6 @@ function renderAppeal(row,hasIssue){
     $("appealMessage").textContent="An appeal for this video has already been recorded.";
     $("appealStatus").textContent="Appeal status: "+status.toUpperCase();
     $("appealBtn").classList.add("hidden");
-    if(existingAppeal.reviewer_notes||existingAppeal.decision_reason){
-      $("appealStatus").textContent+=" — "+(existingAppeal.reviewer_notes||existingAppeal.decision_reason);
-    }
     return;
   }
 
